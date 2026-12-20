@@ -34,11 +34,10 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
 
     <!-- Minimalist Navbar -->
     <nav class="navbar navbar-boutique py-3">
-        <div class="container">
-            <a class="navbar-brand font-editorial fs-3 fw-semibold text-dark" href="index.php">
+        <div class="container justify-content-center">
+            <a class="navbar-brand font-editorial fs-3 fw-semibold text-dark m-0" href="index.php">
                 Luxe Studio Salon
             </a>
-            <a href="index.php" class="btn btn-pill-outline">Book Another Appointment</a>
         </div>
     </nav>
 
