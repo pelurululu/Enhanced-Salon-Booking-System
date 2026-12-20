@@ -1,0 +1,328 @@
+:root {
+  --cream-bg: #fdf8f6;
+  --blush-band: #f7dce6;
+  --blush-tint: #fcf0f4;
+  --rose-deep: #9d3b5c;
+  --charcoal: #1f1b1d;
+  --muted-text: #6e6367;
+  --hairline: #decdd3;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  background-color: var(--cream-bg);
+  color: var(--charcoal);
+  overflow-x: hidden;
+}
+
+.font-editorial {
+  font-family: "Playfair Display", Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.font-editorial em {
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* Announcement & Minimal Navbar */
+.promo-strip {
+  background-color: var(--blush-band);
+  color: var(--charcoal);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.navbar-boutique {
+  background-color: var(--cream-bg);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Pill Buttons */
+.btn-pill-outline {
+  border: 1.5px solid var(--charcoal);
+  color: var(--charcoal);
+  background: transparent;
+  border-radius: 50px;
+  padding: 0.55rem 1.5rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.btn-pill-outline:hover {
+  background-color: var(--charcoal);
+  color: #fff;
+}
+
+.btn-pill-solid {
+  background-color: var(--charcoal);
+  border: 1.5px solid var(--charcoal);
+  color: #fff;
+  border-radius: 50px;
+  padding: 0.75rem 1.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.btn-pill-solid:hover {
+  background-color: var(--rose-deep);
+  border-color: var(--rose-deep);
+  color: #fff;
+}
+
+/* Collage Arch Frames (No Borders, Soft Overlap) */
+.collage-arch-lg {
+  width: 100%;
+  height: 520px;
+  object-fit: cover;
+  border-radius: 260px 260px 0 0;
+}
+
+.collage-arch-sm {
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+  border-radius: 140px 140px 0 0;
+}
+
+.collage-block-blush {
+  background-color: var(--blush-band);
+}
+
+.collage-block-cream {
+  background-color: var(--cream-bg);
+}
+
+.collage-block-white {
+  background-color: #ffffff;
+}
+
+/* Ticker Strip */
+.marquee-strip {
+  background-color: #ffffff;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  color: var(--rose-deep);
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Borderless Editorial Service Menu Rows (Inspired by Reference 1) */
+.service-menu-row {
+  border-bottom: 1px solid var(--hairline);
+  padding: 1.35rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, padding-left 0.2s ease;
+  display: block;
+}
+
+.service-menu-row:first-of-type {
+  border-top: 1px solid var(--hairline);
+}
+
+.service-menu-row:hover {
+  background-color: rgba(255, 255, 255, 0.65);
+  padding-left: 1.35rem;
+}
+
+.service-menu-row:has(input:checked) {
+  background-color: #ffffff;
+  padding-left: 1.35rem;
+}
+
+.service-menu-row .form-check-input {
+  width: 1.25em;
+  height: 1.25em;
+  border-color: var(--charcoal);
+  cursor: pointer;
+}
+
+.service-menu-row .form-check-input:checked {
+  background-color: var(--rose-deep);
+  border-color: var(--rose-deep);
+}
+
+/* Time Slot Pills */
+.btn-slot {
+  border: 1px solid var(--charcoal);
+  color: var(--charcoal);
+  background-color: transparent;
+  border-radius: 50px;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.btn-slot:hover {
+  background-color: var(--blush-band);
+}
+
+.btn-check:checked + .btn-slot {
+  background-color: var(--charcoal);
+  border-color: var(--charcoal);
+  color: #fff;
+}
+
+/* Editorial Underline Inputs (Zero Box Borders) */
+.input-editorial {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1.5px solid var(--charcoal) !important;
+  border-radius: 0 !important;
+  padding: 0.65rem 0.15rem !important;
+  font-size: 0.98rem;
+  box-shadow: none !important;
+}
+
+.input-editorial:focus {
+  border-bottom-color: var(--rose-deep) !important;
+}
+
+/* Keep Confirmation & Admin Cards Borderless on Collage Blocks */
+.boutique-card {
+  background: #ffffff;
+  border: none;
+  border-radius: 0;
+}
+
+.step-pill {
+  color: var(--rose-deep);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  display: inline-block;
+}
+
+/* Stylist Selection Pills & Unavailable Grey-Out State */
+.btn-stylist {
+  border: 1.5px solid var(--charcoal);
+  color: var(--charcoal);
+  background-color: #fff;
+  border-radius: 50px;
+  padding: 0.55rem 1.3rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.btn-stylist:hover {
+  background-color: var(--blush-band);
+}
+
+.btn-check:checked + .btn-stylist {
+  background-color: var(--charcoal);
+  border-color: var(--charcoal);
+  color: #fff;
+}
+
+/* Greyed-out state when stylist is unavailable for the chosen date/time */
+.btn-check:disabled + .btn-stylist,
+.btn-stylist.is-unavailable {
+  border-color: #d6cdd0 !important;
+  background-color: #f3eff0 !important;
+  color: #a89ea2 !important;
+  opacity: 0.55;
+  cursor: not-allowed;
+  text-decoration: line-through;
+  pointer-events: none;
+}
+
+/* 1. Gentle Rise-In When Opening Any Page */
+@keyframes softRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.collage-arch-lg {
+  animation: softRiseIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.collage-arch-lg:hover {
+  transform: translateY(-5px) scale(1.015);
+}
+
+.collage-arch-sm {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.collage-arch-sm:hover {
+  transform: translateY(-4px) scale(1.02);
+}
+
+/* 2. Smooth Slide & Glow on Service Menu Rows */
+.service-menu-row {
+  transition: background-color 0.25s ease,
+    padding-left 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease;
+}
+
+.service-menu-row:hover {
+  transform: translateX(6px);
+}
+
+/* 3. Tactile Lift & Press on Buttons, Time Slots & Stylist Pills */
+.btn-pill-outline,
+.btn-pill-solid,
+.btn-slot,
+.btn-stylist {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.btn-pill-outline:hover,
+.btn-pill-solid:hover,
+.btn-slot:hover,
+.btn-stylist:hover:not(.is-unavailable) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(31, 27, 29, 0.1);
+}
+
+.btn-pill-outline:active,
+.btn-pill-solid:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-check:checked + .btn-slot,
+.btn-check:checked + .btn-stylist {
+  transform: scale(1.04);
+  box-shadow: 0 6px 14px rgba(157, 59, 92, 0.18);
+}
+
+/* 4. Smooth Underline Focus Transition on Inputs */
+.input-editorial {
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.summary-divider {
+  border-top: 1px solid var(--hairline);
+  padding-top: 1.5rem;
+}
+
+@media (min-width: 992px) {
+  .summary-divider {
+    border-top: none;
+    padding-top: 0;
+    border-left: 1px solid var(--hairline);
+  }
+}
