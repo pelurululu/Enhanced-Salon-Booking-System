@@ -30,7 +30,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
     <link rel="stylesheet" href="<?= $googleFonts ?>">
     <link rel="stylesheet" href="<?= $bootstrapCss ?>">
     <link rel="stylesheet" href="<?= $bootstrapIcons ?>">
-    <link rel="stylesheet" href="../../public/css/salon-theme.css?v=7">
+    <link rel="stylesheet" href="../../public/css/salon-theme.css?v=10">
 </head>
 
 <body>
@@ -40,7 +40,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
         Welcome to Luxe Studio Salon &bull; Online Salon Appointment Scheduling
     </div>
 
-          <!-- Centered Editorial Navbar -->
+    <!-- Centered Editorial Navbar -->
     <nav class="navbar navbar-boutique sticky-top py-3">
         <div class="container d-flex justify-content-between align-items-center">
             <!-- Left Nav Links -->
@@ -95,7 +95,8 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
 
     <!-- Editorial Ticker Strip -->
     <div class="marquee-strip py-2 text-center">
-    TAILORED HAIR CARE &nbsp;/&nbsp; REAL-TIME AVAILABILITY &nbsp;/&nbsp; SEAMLESS SCHEDULING &nbsp;/&nbsp; EXPERT STYLISTS &nbsp;/&nbsp; BOOK YOUR VISIT
+        TAILORED HAIR CARE &nbsp;/&nbsp; REAL-TIME AVAILABILITY &nbsp;/&nbsp; SEAMLESS SCHEDULING &nbsp;/&nbsp; EXPERT
+        STYLISTS &nbsp;/&nbsp; BOOK YOUR VISIT
     </div>
 
     <?php if ($errorMessage): ?>
@@ -172,58 +173,69 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
                         </div>
                     </div>
 
-                                      <!-- Right Borderless Schedule Controls -->
-                                      <div class="col-lg-7 ps-lg-5">
+                    <!-- Right Borderless Schedule Controls (Date First -> Reveal Time Slots & Stylists) -->
+                    <div class="col-lg-7 ps-lg-5">
                         <span class="step-pill mb-2">Step 02 &bull; Schedule</span>
                         <h2 class="font-editorial display-5 fw-semibold mb-4">Choose Date, Slot &amp; <em>Stylist</em>
                         </h2>
 
-                        <!-- 1. Appointment Date First -->
+                        <!-- 1. Appointment Date First (Starts empty so user must pick a date) -->
                         <div class="mb-4" style="max-width: 320px;">
                             <label class="form-label small text-uppercase fw-semibold text-muted"
-                                style="letter-spacing: 0.08em;">1. Appointment Date</label>
-                            <input type="date" id="appointment_date" name="appointment_date" class="form-control input-editorial"
-                                min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" required>
+                                style="letter-spacing: 0.08em;">
+                                1. Appointment Date
+                            </label>
+                            <input type="date" id="appointment_date" name="appointment_date"
+                                class="form-control input-editorial" min="<?= date('Y-m-d') ?>" value="" required>
+                            <small id="date-helper-text" class="text-muted d-block mt-2">
+                                <i class="bi bi-calendar-event me-1"></i>Select a date above to view available time
+                                slots &amp; stylists.
+                            </small>
                         </div>
 
-                        <!-- 2. Available Time Slots Second -->
-                        <div class="mb-4">
-                            <label class="form-label small text-uppercase fw-semibold text-muted d-block mb-3"
-                                style="letter-spacing: 0.08em;">
-                                2. Available Time Slots
-                            </label>
-                            <div class="d-flex flex-wrap gap-2">
-                                <?php foreach ($availableSlots as $idx => $slot): ?>
-                                    <input type="radio" class="btn-check slot-radio" name="start_time" id="slot_<?= $idx ?>"
-                                        value="<?= $slot ?>" <?= $idx === 0 ? 'checked' : '' ?> required>
-                                    <label class="btn btn-slot" for="slot_<?= $idx ?>">
-                                        <?= date('h:i A', strtotime($slot)) ?>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-
-                        <!-- 3. Preferred Stylist Third (Greyed out if unavailable) -->
-                        <div>
-                            <label class="form-label small text-uppercase fw-semibold text-muted d-block mb-3"
-                                style="letter-spacing: 0.08em;">
-                                3. Preferred Stylist <span class="text-muted fw-normal">(Greyed out = Unavailable)</span>
-                            </label>
-                            <div class="d-flex flex-wrap gap-2">
-                                <input type="radio" class="btn-check stylist-radio" name="stylist_id" id="stylist_auto"
-                                    value="auto" checked required>
-                                <label class="btn btn-stylist" for="stylist_auto">
-                                    Auto-Assign Available Stylist
+                        <!-- Hidden until the user picks an Appointment Date -->
+                        <div id="slot-and-stylist-wrapper" class="d-none schedule-reveal">
+                            <!-- 2. Available Time Slots Second (Unavailable slots greyed out) -->
+                            <div class="mb-4">
+                                <label class="form-label small text-uppercase fw-semibold text-muted d-block mb-3"
+                                    style="letter-spacing: 0.08em;">
+                                    2. Available Time Slots <span class="text-muted fw-normal">(Greyed out =
+                                        Unavailable)</span>
                                 </label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <?php foreach ($availableSlots as $idx => $slot): ?>
+                                        <input type="radio" class="btn-check slot-radio" name="start_time"
+                                            id="slot_<?= $idx ?>" value="<?= $slot ?>" required>
+                                        <label class="btn btn-slot" for="slot_<?= $idx ?>">
+                                            <?= date('h:i A', strtotime($slot)) ?>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
 
-                                <?php foreach ($stylists as $stylist): ?>
+                            <!-- 3. Preferred Stylist Third (Greyed out if unavailable) -->
+                            <div>
+                                <label class="form-label small text-uppercase fw-semibold text-muted d-block mb-3"
+                                    style="letter-spacing: 0.08em;">
+                                    3. Preferred Stylist <span class="text-muted fw-normal">(Greyed out =
+                                        Unavailable)</span>
+                                </label>
+                                <div class="d-flex flex-wrap gap-2">
                                     <input type="radio" class="btn-check stylist-radio" name="stylist_id"
-                                        id="stylist_<?= $stylist['stylist_id'] ?>" value="<?= $stylist['stylist_id'] ?>"
-                                        data-stylist-id="<?= $stylist['stylist_id'] ?>">
-                                    <label class="btn btn-stylist" for="stylist_<?= $stylist['stylist_id'] ?>">
-                                        <?= htmlspecialchars($stylist['name']) ?>
+                                        id="stylist_auto" value="auto" checked required>
+                                    <label class="btn btn-stylist" for="stylist_auto">
+                                        Auto-Assign Available Stylist
                                     </label>
-                                <?php endforeach; ?>
+
+                                    <?php foreach ($stylists as $stylist): ?>
+                                        <input type="radio" class="btn-check stylist-radio" name="stylist_id"
+                                            id="stylist_<?= $stylist['stylist_id'] ?>" value="<?= $stylist['stylist_id'] ?>"
+                                            data-stylist-id="<?= $stylist['stylist_id'] ?>">
+                                        <label class="btn btn-stylist" for="stylist_<?= $stylist['stylist_id'] ?>">
+                                            <?= htmlspecialchars($stylist['name']) ?>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -259,8 +271,8 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
                         </div>
                     </div>
 
-                        <!-- Right Live Total & Submit Column (Responsive hairline divider) -->
-<div class="col-lg-5 ps-lg-5 summary-divider">
+                    <!-- Right Live Total & Submit Column (Responsive hairline divider) -->
+                    <div class="col-lg-5 ps-lg-5 summary-divider">
                         <p class="text-uppercase small fw-semibold text-muted mb-1" style="letter-spacing: 0.1em;">
                             Booking Summary</p>
                         <p class="small text-muted mb-3">Selected Services: <strong id="selected-count"
@@ -316,16 +328,61 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
 
         checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));
 
-        // 2. Dynamic Stylist Availability Grey-Out
+        // 2. Reveal Time Slots & Stylists After Date Selection + Grey-Out Logic
+        const unavailableSlotsByDate = <?= json_encode($unavailableSlotsByDate ?? [
+            // Example: specific dates with booked slots (Your Cal.com teammate can populate dynamically)
+            date('Y-m-d') => ['11:30:00', '15:30:00'],
+            date('Y-m-d', strtotime('+1 day')) => ['10:00:00', '14:00:00'],
+        ]) ?>;
+
         const busyStylistsBySlot = <?= json_encode($busyStylistsBySlot ?? [
             '10:00:00' => [2], // Daniel Lim unavailable at 10:00 AM
             '14:00:00' => [1], // Aina Sofea unavailable at 02:00 PM
         ]) ?>;
 
         const dateInput = document.getElementById('appointment_date');
+        const dateHelperText = document.getElementById('date-helper-text');
+        const slotAndStylistWrapper = document.getElementById('slot-and-stylist-wrapper');
         const slotRadios = document.querySelectorAll('.slot-radio');
         const stylistRadios = document.querySelectorAll('.stylist-radio');
         const autoStylistRadio = document.getElementById('stylist_auto');
+
+        function handleDateChange() {
+            const selectedDate = dateInput.value;
+
+            if (!selectedDate) {
+                slotAndStylistWrapper.classList.add('d-none');
+                dateHelperText.classList.remove('d-none');
+                return;
+            }
+
+            // Reveal Time Slots & Preferred Stylist once a date is chosen
+            slotAndStylistWrapper.classList.remove('d-none');
+            dateHelperText.classList.add('d-none');
+
+            // Grey out unavailable slots for the chosen date (defaulting to ['15:30:00'] if date isn't in sample map)
+            const blockedSlots = unavailableSlotsByDate[selectedDate] ?? ['15:30:00'];
+            let firstAvailableRadio = null;
+
+            slotRadios.forEach(radio => {
+                const isBlocked = blockedSlots.includes(radio.value);
+                radio.disabled = isBlocked;
+
+                if (isBlocked && radio.checked) {
+                    radio.checked = false;
+                }
+                if (!isBlocked && !firstAvailableRadio) {
+                    firstAvailableRadio = radio;
+                }
+            });
+
+            // Auto-select the first available slot if none is currently selected
+            if (!document.querySelector('.slot-radio:checked') && firstAvailableRadio) {
+                firstAvailableRadio.checked = true;
+            }
+
+            updateAvailableStylists();
+        }
 
         function updateAvailableStylists() {
             const selectedSlot = document.querySelector('.slot-radio:checked')?.value || '';
@@ -344,16 +401,11 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
             });
         }
 
+        dateInput.addEventListener('change', handleDateChange);
         slotRadios.forEach(r => r.addEventListener('change', updateAvailableStylists));
-        dateInput.addEventListener('change', updateAvailableStylists);
-        updateAvailableStylists();
-
-        slotRadios.forEach(r => r.addEventListener('change', updateAvailableStylists));
-        dateInput.addEventListener('change', updateAvailableStylists);
-        updateAvailableStylists();
 
         // 3. Prevent submitting with zero services selected (PASTE HERE)
-        document.querySelector('form').addEventListener('submit', function(e) {
+        document.querySelector('form').addEventListener('submit', function (e) {
             const checkedCount = document.querySelectorAll('.service-checkbox:checked').length;
             if (checkedCount === 0) {
                 e.preventDefault();
