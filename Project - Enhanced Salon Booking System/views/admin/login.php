@@ -31,7 +31,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                     </a>
                 </div>
                 <div class="my-auto py-5" style="max-width: 440px;">
-                    <span class="step-pill mb-3">Enhanced Salon Booking System</span>
+                    <span class="step-pill mb-3">Salon Booking System</span>
                     <h1 class="font-editorial display-4 fw-semibold mb-3" style="line-height: 1.1;">
                         Salon Admin <em>Portal.</em>
                     </h1>
