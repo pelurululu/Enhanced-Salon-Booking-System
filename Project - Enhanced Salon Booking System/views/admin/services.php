@@ -90,7 +90,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
     <section class="collage-block-cream py-5">
         <div class="container">
             <?php if ($flashMessage): ?>
-                <div class="alert alert-success border-0 rounded-0 shadow-sm alert-dismissible fade show mb-4">
+                <div class="alert alert-success border-0 rounded-4 shadow-sm alert-dismissible fade show mb-4">
                     <i class="bi bi-check-circle-fill me-2"></i>
                     <?= htmlspecialchars($flashMessage) ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -129,7 +129,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                                     <?= number_format((float) $srv['price'], 2) ?>
                                 </td>
                                 <td class="py-4 text-end">
-                                    <button class="btn btn-sm btn-pill-outline me-2" data-bs-toggle="modal"
+                                    <button type="button" class="btn btn-sm btn-pill-outline me-2" data-bs-toggle="modal"
                                         data-bs-target="#editModal<?= $srv['service_id'] ?>">
                                         <i class="bi bi-pencil me-1"></i>Edit
                                     </button>
@@ -141,46 +141,6 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                                     </form>
                                 </td>
                             </tr>
-
-                            <!-- Edit Modal -->
-                            <div class="modal fade" id="editModal<?= $srv['service_id'] ?>" tabindex="-1">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <form action="../../admin/services.php?action=update" method="POST"
-                                        class="modal-content border-0 rounded-0 p-3"
-                                        style="background-color: var(--cream-bg);">
-                                        <div class="modal-header border-0">
-                                            <h4 class="modal-title font-editorial fw-semibold">Edit <em>Service</em></h4>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body">
-                                            <input type="hidden" name="service_id" value="<?= $srv['service_id'] ?>">
-                                            <div class="mb-4">
-                                                <label
-                                                    class="form-label small text-uppercase fw-semibold text-muted">Service
-                                                    Name</label>
-                                                <input type="text" name="service_name" class="form-control input-editorial"
-                                                    value="<?= htmlspecialchars($srv['service_name']) ?>" required>
-                                            </div>
-                                            <div class="mb-4">
-                                                <label
-                                                    class="form-label small text-uppercase fw-semibold text-muted">Description</label>
-                                                <textarea name="description" class="form-control input-editorial"
-                                                    rows="2"><?= htmlspecialchars($srv['description']) ?></textarea>
-                                            </div>
-                                            <div class="mb-2">
-                                                <label class="form-label small text-uppercase fw-semibold text-muted">Price
-                                                    (RM)</label>
-                                                <input type="number" step="0.01" name="price"
-                                                    class="form-control input-editorial" value="<?= $srv['price'] ?>"
-                                                    required>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer border-0">
-                                            <button type="submit" class="btn btn-pill-solid w-100">Save Changes</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
@@ -188,11 +148,48 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
         </div>
     </section>
 
+    <!-- Edit Modals (Diletakkan di luar <table> supaya pop-up kemas di tengah skrin) -->
+    <?php foreach ($services as $srv): ?>
+        <div class="modal fade" id="editModal<?= $srv['service_id'] ?>" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form action="../../admin/services.php?action=update" method="POST"
+                    class="modal-content border-0 rounded-4 p-3 shadow" style="background-color: var(--cream-bg);">
+                    <div class="modal-header border-0">
+                        <h4 class="modal-title font-editorial fw-semibold">Edit <em>Service</em></h4>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="service_id" value="<?= $srv['service_id'] ?>">
+                        <div class="mb-4">
+                            <label class="form-label small text-uppercase fw-semibold text-muted">Service Name</label>
+                            <input type="text" name="service_name" class="form-control input-editorial"
+                                value="<?= htmlspecialchars($srv['service_name']) ?>" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small text-uppercase fw-semibold text-muted">Description</label>
+                            <textarea name="description" class="form-control input-editorial"
+                                rows="2"><?= htmlspecialchars($srv['description']) ?></textarea>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small text-uppercase fw-semibold text-muted">Price (RM)</label>
+                            <input type="number" step="0.01" name="price" class="form-control input-editorial"
+                                value="<?= $srv['price'] ?>" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="submit" class="btn btn-pill-solid w-100">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <?php endforeach; ?>
+
+
     <!-- Add Service Modal -->
     <div class="modal fade" id="addServiceModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <form action="../../admin/services.php?action=create" method="POST"
-                class="modal-content border-0 rounded-0 p-3" style="background-color: var(--cream-bg);">
+                class="modal-content border-0 rounded-4 p-3" style="background-color: var(--cream-bg);">
                 <div class="modal-header border-0">
                     <h4 class="modal-title font-editorial fw-semibold">Add New <em>Service</em></h4>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
