@@ -1,5 +1,9 @@
 <?php
-$booking = $booking ?? [
+if (!isset($booking) || !is_array($booking)) {
+    $booking = [];
+}
+
+$booking = array_merge([
     'calcom_booking_uid' => 'CAL-2026-9901',
     'customer_name' => 'Nur Ainaa Yasmin',
     'customer_email' => 'ainaaziss2002@gmail.com',
@@ -11,7 +15,8 @@ $booking = $booking ?? [
     'services' => 'Signature Haircut & Wash, Keratin Hair Spa',
     'total_price' => '165.00',
     'email_status' => 'SENT'
-];
+], $booking);
+
 
 $bootstrapCss = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
 $bootstrapIcons = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';

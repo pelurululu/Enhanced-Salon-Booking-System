@@ -26,7 +26,13 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
     <link rel="stylesheet" href="<?= $googleFonts ?>">
     <link rel="stylesheet" href="<?= $bootstrapCss ?>">
     <link rel="stylesheet" href="<?= $bootstrapIcons ?>">
-    <link rel="stylesheet" href="../../public/css/salon-theme.css">
+    <?php
+    $cssPath = (strpos($_SERVER['SCRIPT_NAME'], '/views/') !== false)
+        ? '../../public/css/salon-theme.css'
+        : '../public/css/salon-theme.css';
+    ?>
+    <link rel="stylesheet" href="<?= $cssPath ?>">
+
 </head>
 
 <body>
@@ -133,7 +139,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                                         data-bs-target="#editModal<?= $srv['service_id'] ?>">
                                         <i class="bi bi-pencil me-1"></i>Edit
                                     </button>
-                                    <form action="../../admin/services.php?action=delete" method="POST" class="d-inline"
+                                    <form action="services.php?action=delete" method="POST" class="d-inline"
                                         onsubmit="return confirm('Delete this service?');">
                                         <input type="hidden" name="service_id" value="<?= $srv['service_id'] ?>">
                                         <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3"><i
@@ -152,8 +158,8 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
     <?php foreach ($services as $srv): ?>
         <div class="modal fade" id="editModal<?= $srv['service_id'] ?>" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
-                <form action="../../admin/services.php?action=update" method="POST"
-                    class="modal-content border-0 rounded-4 p-3 shadow" style="background-color: var(--cream-bg);">
+                <form action="services.php?action=update" method="POST" class="modal-content border-0 rounded-4 p-3 shadow"
+                    style="background-color: var(--cream-bg);">
                     <div class="modal-header border-0">
                         <h4 class="modal-title font-editorial fw-semibold">Edit <em>Service</em></h4>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -188,8 +194,8 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
     <!-- Add Service Modal -->
     <div class="modal fade" id="addServiceModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <form action="../../admin/services.php?action=create" method="POST"
-                class="modal-content border-0 rounded-4 p-3" style="background-color: var(--cream-bg);">
+            <form action="services.php?action=create" method="POST" class="modal-content border-0 rounded-4 p-3"
+                style="background-color: var(--cream-bg);">
                 <div class="modal-header border-0">
                     <h4 class="modal-title font-editorial fw-semibold">Add New <em>Service</em></h4>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>

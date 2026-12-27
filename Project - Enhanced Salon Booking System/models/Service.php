@@ -14,7 +14,7 @@ class Service
     // Retrieve all services
     public function getAll()
     {
-        $sql = "SELECT * FROM salon_services ORDER BY service_id ASC";
+        $sql = "SELECT * FROM services ORDER BY service_id ASC";
         $result = mysqli_query($this->conn, $sql);
 
         if (!$result) {
@@ -27,7 +27,7 @@ class Service
     // Add a new service
     public function create($service_name, $description, $price)
     {
-        $sql = "INSERT INTO salon_services
+        $sql = "INSERT INTO services
                 (service_name, description, price)
                 VALUES (?, ?, ?)";
 
@@ -47,7 +47,7 @@ class Service
     // Update an existing service
     public function update($service_id, $service_name, $description, $price)
     {
-        $sql = "UPDATE salon_services
+        $sql = "UPDATE services
                 SET service_name = ?, description = ?, price = ?
                 WHERE service_id = ?";
 
@@ -68,7 +68,7 @@ class Service
     // Delete a service
     public function delete($service_id)
     {
-        $sql = "DELETE FROM salon_services WHERE service_id = ?";
+        $sql = "DELETE FROM services WHERE service_id = ?";
 
         $stmt = mysqli_prepare($this->conn, $sql);
 
@@ -79,4 +79,3 @@ class Service
 }
 
 ?>
-
