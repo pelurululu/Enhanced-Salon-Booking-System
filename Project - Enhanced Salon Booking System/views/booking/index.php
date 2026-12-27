@@ -1,24 +1,25 @@
 <?php
-$services = $services ?? [
-    ['service_id' => 1, 'service_name' => 'Signature Haircut & Wash', 'description' => 'Precision cut, relaxing scalp wash, and blow-dry styling.', 'price' => '45.00'],
-    ['service_id' => 2, 'service_name' => 'Keratin Hair Spa Treatment', 'description' => 'Deep conditioning repair mask with steam therapy.', 'price' => '120.00'],
-    ['service_id' => 3, 'service_name' => 'Full Hair Coloring', 'description' => 'Ammonia-free gloss color tailored to your tone.', 'price' => '180.00'],
-];
-$stylists = $stylists ?? [
-    ['stylist_id' => 1, 'name' => 'Aina Sofea (Senior Stylist)'],
-    ['stylist_id' => 2, 'name' => 'Daniel Lim (Color Specialist)'],
-];
-$availableSlots = $availableSlots ?? ['10:00:00', '11:30:00', '14:00:00', '15:30:00', '17:00:00'];
+// This page needs live data, so it is always opened through public/index.php.
+if (!isset($services, $stylists)) {
+    header('Location: ../../public/index.php');
+    exit;
+}
+
 $errorMessage = $errorMessage ?? null;
+$old = $old ?? [];
+
+// Refill a text box after an error. htmlspecialchars stops typed HTML from running.
+$oldText = fn(string $key): string => htmlspecialchars(is_string($old[$key] ?? null) ? $old[$key] : '');
+$oldServiceIds = is_array($old['service_ids'] ?? null) ? $old['service_ids'] : [];
 
 $bootstrapCss = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
 $bootstrapIcons = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';
 $bootstrapJs = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js';
 $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
 
-$heroImg = '../../public/images/hero-salon.jpg';
-$collageImg1 = '../../public/images/hero-salon5.jpg';
-$collageImg2 = '../../public/images/hero-salon4.jpg';
+$heroImg = 'images/hero-salon.jpg';
+$collageImg1 = 'images/hero-salon5.jpg';
+$collageImg2 = 'images/hero-salon4.jpg';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -30,7 +31,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
     <link rel="stylesheet" href="<?= $googleFonts ?>">
     <link rel="stylesheet" href="<?= $bootstrapCss ?>">
     <link rel="stylesheet" href="<?= $bootstrapIcons ?>">
-    <link rel="stylesheet" href="../../public/css/salon-theme.css?v=10">
+    <link rel="stylesheet" href="css/salon-theme.css?v=10">
 </head>
 
 <body>
@@ -108,7 +109,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
         </div>
     <?php endif; ?>
 
-    <form action="../../public/index.php?action=book" method="POST">
+    <form action="index.php?action=book" method="POST">
 
         <!-- 2. FULL-BLEED BLUSH SERVICE MENU BAND (Borderless Rows) -->
         <section id="menu-section" class="collage-block-blush py-5">
@@ -130,7 +131,8 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
                                 <div class="col-md-5 d-flex align-items-center gap-3">
                                     <input class="form-check-input service-checkbox mt-0" type="checkbox"
                                         name="service_ids[]" value="<?= $service['service_id'] ?>"
-                                        data-price="<?= (float) $service['price'] ?>">
+                                        data-price="<?= (float) $service['price'] ?>"
+                                        <?= in_array((string) $service['service_id'], $oldServiceIds, true) ? 'checked' : '' ?>>
                                     <span class="font-editorial fs-3 fw-medium">
                                         <?= htmlspecialchars($service['service_name']) ?>
                                     </span>
@@ -186,7 +188,8 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
                                 1. Appointment Date
                             </label>
                             <input type="date" id="appointment_date" name="appointment_date"
-                                class="form-control input-editorial" min="<?= date('Y-m-d') ?>" value="" required>
+                                class="form-control input-editorial" min="<?= date('Y-m-d') ?>"
+                                value="<?= $oldText('appointment_date') ?>" required>
                             <small id="date-helper-text" class="text-muted d-block mt-2">
                                 <i class="bi bi-calendar-event me-1"></i>Select a date above to view available time
                                 slots &amp; stylists.
@@ -195,22 +198,14 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
 
                         <!-- Hidden until the user picks an Appointment Date -->
                         <div id="slot-and-stylist-wrapper" class="d-none schedule-reveal">
-                            <!-- 2. Available Time Slots Second (Unavailable slots greyed out) -->
+                            <!-- 2. Available Time Slots Second (live from Cal.com) -->
                             <div class="mb-4">
                                 <label class="form-label small text-uppercase fw-semibold text-muted d-block mb-3"
                                     style="letter-spacing: 0.08em;">
-                                    2. Available Time Slots <span class="text-muted fw-normal">(Greyed out =
-                                        Unavailable)</span>
+                                    2. Available Time Slots
                                 </label>
-                                <div class="d-flex flex-wrap gap-2">
-                                    <?php foreach ($availableSlots as $idx => $slot): ?>
-                                        <input type="radio" class="btn-check slot-radio" name="start_time"
-                                            id="slot_<?= $idx ?>" value="<?= $slot ?>" required>
-                                        <label class="btn btn-slot" for="slot_<?= $idx ?>">
-                                            <?= date('h:i A', strtotime($slot)) ?>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
+                                <!-- JavaScript adds one button here for each open Cal.com slot -->
+                                <div id="slot-list" class="d-flex flex-wrap gap-2"></div>
                             </div>
 
                             <!-- 3. Preferred Stylist Third (Greyed out if unavailable) -->
@@ -254,19 +249,19 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
                                 <label class="form-label small text-uppercase fw-semibold text-muted"
                                     style="letter-spacing: 0.08em;">Full Name</label>
                                 <input type="text" name="customer_name" class="form-control input-editorial"
-                                    placeholder="e.g. Nur Aisyah" required>
+                                    placeholder="e.g. Nur Aisyah" value="<?= $oldText('customer_name') ?>" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small text-uppercase fw-semibold text-muted"
                                     style="letter-spacing: 0.08em;">Email Address (For Receipt)</label>
                                 <input type="email" name="customer_email" class="form-control input-editorial"
-                                    placeholder="aisyah@example.com" required>
+                                    placeholder="aisyah@example.com" value="<?= $oldText('customer_email') ?>" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small text-uppercase fw-semibold text-muted"
                                     style="letter-spacing: 0.08em;">Phone Number</label>
                                 <input type="tel" name="customer_phone" class="form-control input-editorial"
-                                    placeholder="012-3456789" required>
+                                    placeholder="012-3456789" value="<?= $oldText('customer_phone') ?>" required>
                             </div>
                         </div>
                     </div>
@@ -284,7 +279,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
                                     id="total-price">0.00</span></span>
                         </div>
 
-                        <button type="submit" class="btn btn-pill-solid w-100">
+                        <button type="submit" id="submit-button" class="btn btn-pill-solid w-100">
                             Confirm Appointment &amp; Send Email Receipt <i class="bi bi-arrow-right ms-2"></i>
                         </button>
                     </div>
@@ -300,7 +295,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
             <span>&copy;
                 <?= date('Y') ?> &bull; Luxe Studio Salon
             </span>
-            <a href="../admin/login.php" class="text-decoration-none text-muted" style="font-size: 0.8rem;">
+            <a href="../views/admin/login.php" class="text-decoration-none text-muted" style="font-size: 0.8rem;">
                 <i class="bi bi-lock me-1"></i>Staff Portal
             </a>
         </div>
@@ -328,90 +323,127 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
 
         checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));
 
-        // 2. Reveal Time Slots & Stylists After Date Selection + Grey-Out Logic
-        const unavailableSlotsByDate = <?= json_encode($unavailableSlotsByDate ?? [
-            // Example: specific dates with booked slots (Your Cal.com teammate can populate dynamically)
-            date('Y-m-d') => ['11:30:00', '15:30:00'],
-            date('Y-m-d', strtotime('+1 day')) => ['10:00:00', '14:00:00'],
-        ]) ?>;
+        updateSummary();
 
-        const busyStylistsBySlot = <?= json_encode($busyStylistsBySlot ?? [
-            '10:00:00' => [2], // Daniel Lim unavailable at 10:00 AM
-            '14:00:00' => [1], // Aina Sofea unavailable at 02:00 PM
-        ]) ?>;
-
+        // 2. Load live slots from Cal.com (through our PHP) when a date is chosen
         const dateInput = document.getElementById('appointment_date');
         const dateHelperText = document.getElementById('date-helper-text');
         const slotAndStylistWrapper = document.getElementById('slot-and-stylist-wrapper');
-        const slotRadios = document.querySelectorAll('.slot-radio');
+        const slotList = document.getElementById('slot-list');
         const stylistRadios = document.querySelectorAll('.stylist-radio');
         const autoStylistRadio = document.getElementById('stylist_auto');
 
-        function handleDateChange() {
-            const selectedDate = dateInput.value;
+        // "14:00:00" becomes "02:00 PM"
+        function formatTime(time) {
+            const [hour, minute] = time.split(':').map(Number);
+            const suffix = hour < 12 ? 'AM' : 'PM';
+            const hour12 = String(hour % 12 || 12).padStart(2, '0');
+            return `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`;
+        }
 
-            if (!selectedDate) {
-                slotAndStylistWrapper.classList.add('d-none');
-                dateHelperText.classList.remove('d-none');
+        function showDateMessage(message) {
+            dateHelperText.textContent = message;
+            dateHelperText.classList.remove('d-none');
+            slotAndStylistWrapper.classList.add('d-none');
+        }
+
+        async function loadSlots() {
+            const date = dateInput.value;
+            slotList.replaceChildren(); // remove the slots of the previous date
+
+            if (!date) {
+                showDateMessage('Select a date above to view available time slots & stylists.');
                 return;
             }
 
-            // Reveal Time Slots & Preferred Stylist once a date is chosen
-            slotAndStylistWrapper.classList.remove('d-none');
-            dateHelperText.classList.add('d-none');
+            showDateMessage('Checking live availability...');
 
-            // Grey out unavailable slots for the chosen date (defaulting to ['15:30:00'] if date isn't in sample map)
-            const blockedSlots = unavailableSlotsByDate[selectedDate] ?? ['15:30:00'];
-            let firstAvailableRadio = null;
+            try {
+                const response = await fetch(`index.php?action=slots&date=${encodeURIComponent(date)}`);
+                const result = await response.json();
 
-            slotRadios.forEach(radio => {
-                const isBlocked = blockedSlots.includes(radio.value);
-                radio.disabled = isBlocked;
+                if (date !== dateInput.value) return; // the customer already picked another date
 
-                if (isBlocked && radio.checked) {
-                    radio.checked = false;
+                if (!response.ok) {
+                    showDateMessage(result.message);
+                    return;
                 }
-                if (!isBlocked && !firstAvailableRadio) {
-                    firstAvailableRadio = radio;
-                }
-            });
 
-            // Auto-select the first available slot if none is currently selected
-            if (!document.querySelector('.slot-radio:checked') && firstAvailableRadio) {
-                firstAvailableRadio.checked = true;
+                if (result.slots.length === 0) {
+                    showDateMessage('No open slots on this date. Please try another date.');
+                    return;
+                }
+
+                result.slots.forEach(addSlotButton);
+                dateHelperText.classList.add('d-none');
+                slotAndStylistWrapper.classList.remove('d-none');
+                updateAvailableStylists();
+            } catch (error) {
+                if (date !== dateInput.value) return;
+                console.error(error);
+                showDateMessage('We cannot check availability right now. Please try again in a few minutes.');
             }
-
-            updateAvailableStylists();
         }
 
+        function addSlotButton(slot, index) {
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.className = 'btn-check slot-radio';
+            radio.name = 'start_time';
+            radio.id = `slot_${index}`;
+            radio.value = slot.time;
+            radio.required = true;
+            radio.checked = index === 0;
+            radio.dataset.stylistIds = JSON.stringify(slot.stylist_ids);
+            radio.addEventListener('change', updateAvailableStylists);
+
+            const label = document.createElement('label');
+            label.className = 'btn btn-slot';
+            label.htmlFor = radio.id;
+            label.textContent = formatTime(slot.time);
+
+            slotList.append(radio, label);
+        }
+
+        // Grey out stylists who are not free at the selected time
         function updateAvailableStylists() {
-            const selectedSlot = document.querySelector('.slot-radio:checked')?.value || '';
-            const busyIds = busyStylistsBySlot[selectedSlot] || [];
+            const selectedSlot = document.querySelector('.slot-radio:checked');
+            const freeStylistIds = selectedSlot ? JSON.parse(selectedSlot.dataset.stylistIds) : [];
 
             stylistRadios.forEach(radio => {
-                const id = parseInt(radio.dataset.stylistId);
-                if (!id) return;
+                if (radio === autoStylistRadio) return;
 
-                const isBusy = busyIds.includes(id);
-                radio.disabled = isBusy;
+                radio.disabled = !freeStylistIds.includes(Number(radio.value));
 
-                if (isBusy && radio.checked) {
+                if (radio.disabled && radio.checked) {
                     autoStylistRadio.checked = true;
                 }
             });
         }
 
-        dateInput.addEventListener('change', handleDateChange);
-        slotRadios.forEach(r => r.addEventListener('change', updateAvailableStylists));
+        dateInput.addEventListener('change', loadSlots);
+        if (dateInput.value) loadSlots(); // the form came back with an error
 
-        // 3. Prevent submitting with zero services selected (PASTE HERE)
+        // 3. Prevent submitting with zero services selected, or twice by double-clicking
         document.querySelector('form').addEventListener('submit', function (e) {
             const checkedCount = document.querySelectorAll('.service-checkbox:checked').length;
             if (checkedCount === 0) {
                 e.preventDefault();
                 alert('Please select at least one salon service before confirming your appointment.');
                 document.getElementById('menu-section').scrollIntoView({ behavior: 'smooth' });
+                return;
             }
+
+            if (!document.querySelector('.slot-radio:checked')) {
+                e.preventDefault();
+                alert('Please choose a date and an available time slot.');
+                document.getElementById('schedule-section').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            const submitButton = document.getElementById('submit-button');
+            submitButton.disabled = true;
+            submitButton.textContent = 'Booking your appointment...';
         });
     </script>
 </body>

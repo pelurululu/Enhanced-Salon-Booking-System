@@ -1,22 +1,9 @@
 <?php
-if (!isset($booking) || !is_array($booking)) {
-    $booking = [];
+// This page needs a real booking, so it is always opened through public/index.php.
+if (!isset($booking)) {
+    header('Location: ../../public/index.php');
+    exit;
 }
-
-$booking = array_merge([
-    'calcom_booking_uid' => 'CAL-2026-9901',
-    'customer_name' => 'Nur Ainaa Yasmin',
-    'customer_email' => 'ainaaziss2002@gmail.com',
-    'customer_phone' => '012-3456789',
-    'stylist_name' => 'Daniel Lim',
-    'appointment_date' => '2026-12-28',
-    'start_time' => '14:00:00',
-    'end_time' => '15:00:00',
-    'services' => 'Signature Haircut & Wash, Keratin Hair Spa',
-    'total_price' => '165.00',
-    'email_status' => 'SENT'
-], $booking);
-
 
 $bootstrapCss = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
 $bootstrapIcons = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';
@@ -32,7 +19,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
     <link rel="stylesheet" href="<?= $googleFonts ?>">
     <link rel="stylesheet" href="<?= $bootstrapCss ?>">
     <link rel="stylesheet" href="<?= $bootstrapIcons ?>">
-    <link rel="stylesheet" href="../../public/css/salon-theme.css">
+    <link rel="stylesheet" href="css/salon-theme.css">
 </head>
 
 <body>
@@ -66,7 +53,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                             Your slot has been reserved on Cal.com and saved to the Enhanced Salon Booking System.
                         </p>
 
-                        <?php if (($booking['email_status'] ?? 'SENT') === 'SENT'): ?>
+                        <?php if ($booking['email_status'] === 'SENT'): ?>
                             <div class="py-2 px-3 rounded-pill d-inline-flex align-items-center small bg-white"
                                 style="color: #166534;">
                                 <i class="bi bi-envelope-check-fill me-2"></i>
@@ -78,7 +65,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                             <div
                                 class="py-2 px-3 rounded-pill d-inline-flex align-items-center small bg-white text-warning-emphasis">
                                 <i class="bi bi-exclamation-circle-fill me-2"></i>
-                                Booking saved, email notification queued.
+                                Booking saved, but the confirmation email could not be sent.
                             </div>
                         <?php endif; ?>
                     </div>

@@ -1,0 +1,6 @@
+# Secret API keys. Never upload this file.
+config/integration.php
+
+# Log files are created on each person's own computer.
+logs/integration.log
+logs/calcom_last_*.json

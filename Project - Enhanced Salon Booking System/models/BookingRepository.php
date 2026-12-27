@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/Booking.php';
@@ -104,7 +103,8 @@ public function saveBooking(Booking $booking)
     {
         $sql = "SELECT
                     b.*,
-                    s.name AS stylist_name
+                    s.name AS stylist_name,
+                    s.email AS stylist_email
                 FROM bookings b
                 INNER JOIN stylists s
                     ON b.stylist_id = s.stylist_id
@@ -140,7 +140,7 @@ public function saveBooking(Booking $booking)
                     ss.service_name,
                     bi.price_at_booking
                 FROM booking_items bi
-                INNER JOIN salon_services ss
+                INNER JOIN services ss
                     ON bi.service_id = ss.service_id
                 WHERE bi.booking_id = ?";
 

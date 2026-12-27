@@ -1,377 +1,171 @@
-
 <?php
 
-// ==========================================
-// 1. INITIALISE DATABASE AND MODELS
-// ==========================================
+require_once __DIR__ . '/../services/BookingException.php';
 
-require_once __DIR__ . '/../config/db_connect.php';
+/**
+ * Receives requests from the browser, checks the input, passes the work to
+ * BookingService, then shows a page or returns JSON.
+ */
+class BookingController
+{
+    private BookingService $bookingService;
+    private Service $serviceModel;
+    private Stylist $stylistModel;
 
-require_once __DIR__ . '/../models/Service.php';
-require_once __DIR__ . '/../models/Stylist.php';
-require_once __DIR__ . '/../models/Booking.php';
-require_once __DIR__ . '/../models/BookingRepository.php';
-
-// Initialise models and repository
-$serviceModel = new Service($conn);
-$stylistModel = new Stylist($conn);
-$bookingRepository = new BookingRepository($conn);
-
-// Retrieve available services and stylists
-$services = $serviceModel->getAll();
-$stylists = $stylistModel->getAll();
-
-// Initialise messages
-$errorMessage = null;
-$successMessage = null;
-
-
-// ==========================================
-// 2. CHECK STYLIST AVAILABILITY
-// ==========================================
-
-// Check whether a stylist has an overlapping booking
-function isStylistAvailable(
-    $conn,
-    $stylistId,
-    $appointmentDate,
-    $startTime,
-    $endTime
-) {
-    $sql = "SELECT COUNT(*) AS total
-            FROM bookings
-            WHERE stylist_id = ?
-            AND appointment_date = ?
-            AND start_time < ?
-            AND end_time > ?";
-
-    $stmt = mysqli_prepare($conn, $sql);
-
-    if (!$stmt) {
-        throw new Exception(
-            "Unable to check stylist availability."
-        );
+    public function __construct(
+        BookingService $bookingService,
+        Service $serviceModel,
+        Stylist $stylistModel
+    ) {
+        $this->bookingService = $bookingService;
+        $this->serviceModel = $serviceModel;
+        $this->stylistModel = $stylistModel;
     }
 
-    mysqli_stmt_bind_param(
-        $stmt,
-        "isss",
-        $stylistId,
-        $appointmentDate,
-        $endTime,
-        $startTime
-    );
+    /**
+     * Show the booking page. After a failed booking, $old refills the form so
+     * the customer does not have to type everything again.
+     */
+    public function showBookingForm(?string $errorMessage = null, array $old = []): void
+    {
+        $services = $this->serviceModel->getAll();
+        $stylists = $this->stylistModel->getAll();
 
-    if (!mysqli_stmt_execute($stmt)) {
-        mysqli_stmt_close($stmt);
-
-        throw new Exception(
-            "Failed to retrieve stylist availability."
-        );
+        require __DIR__ . '/../views/booking/index.php';
     }
 
-    $result = mysqli_stmt_get_result($stmt);
-    $row = mysqli_fetch_assoc($result);
-
-    mysqli_stmt_close($stmt);
-
-    // No overlapping bookings means the stylist is available
-    return (int)$row['total'] === 0;
-}
-
-
-// ==========================================
-// 3. PROCESS BOOKING FORM SUBMISSION
-// ==========================================
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-
-    // Retrieve customer details
-    $customerName = trim($_POST['customer_name'] ?? '');
-    $customerEmail = trim($_POST['customer_email'] ?? '');
-    $customerPhone = trim($_POST['customer_phone'] ?? '');
-
-    // Retrieve selected services
-    $serviceIds = $_POST['service_ids'] ?? [];
-
-    // Retrieve appointment details
-    $appointmentDate = $_POST['appointment_date'] ?? '';
-    $startTime = $_POST['start_time'] ?? '';
-
-    // Retrieve selected stylist
-    $selectedStylist = $_POST['stylist_id'] ?? 'auto';
-
-
-    try {
-
-        // ==========================================
-        // 4. VALIDATE CUSTOMER DETAILS
-        // ==========================================
-
-        if (
-            $customerName === '' ||
-            !filter_var($customerEmail, FILTER_VALIDATE_EMAIL) ||
-            $customerPhone === ''
-        ) {
-            throw new Exception(
-                "Please enter valid customer details."
-            );
-        }
-
-
-        // ==========================================
-        // 5. VALIDATE SELECTED SERVICES
-        // ==========================================
-
-        if (!is_array($serviceIds) || empty($serviceIds)) {
-            throw new Exception(
-                "Please select at least one salon service."
-            );
-        }
-
-        // Create a list of valid services from the database
-        $validServices = [];
-
-        foreach ($services as $service) {
-            $validServices[$service['service_id']] = $service;
-        }
-
-        // Validate service IDs before converting them
-        foreach ($serviceIds as $serviceId) {
-
-            if (
-                !is_scalar($serviceId) ||
-                !ctype_digit((string)$serviceId) ||
-                (int)$serviceId <= 0
-            ) {
-                throw new Exception(
-                    "Invalid service selection."
-                );
-            }
-        }
-
-        // Convert IDs into integers and remove duplicates
-        $serviceIds = array_unique(
-            array_map('intval', $serviceIds)
-        );
-
-        // Confirm every selected service exists
-        foreach ($serviceIds as $serviceId) {
-
-            if (!isset($validServices[$serviceId])) {
-                throw new Exception(
-                    "One or more selected services do not exist."
-                );
-            }
-        }
-
-
-        // ==========================================
-        // 6. VALIDATE APPOINTMENT DATE AND TIME
-        // ==========================================
-
-        $dateObject = DateTime::createFromFormat(
-            '!Y-m-d',
-            $appointmentDate
-        );
-
-        $startObject = DateTime::createFromFormat(
-            '!H:i:s',
-            $startTime
-        );
-
-        if (
-            !$dateObject ||
-            $dateObject->format('Y-m-d') !== $appointmentDate ||
-            $appointmentDate < date('Y-m-d') ||
-
-            !$startObject ||
-            $startObject->format('H:i:s') !== $startTime
-        ) {
-            throw new Exception(
-                "Please select a valid appointment date and time."
-            );
-        }
-
-        // Prevent bookings for past times today
-        $appointmentDateTime = DateTime::createFromFormat(
-            '!Y-m-d H:i:s',
-            $appointmentDate . ' ' . $startTime
-        );
-
-        if (
-            $appointmentDateTime < new DateTime()
-        ) {
-            throw new Exception(
-                "You cannot book an appointment for a past time."
-            );
-        }
-
-
-        // ==========================================
-        // 7. CALCULATE APPOINTMENT END TIME
-        // ==========================================
-
-        // TEMPORARY: Assign a fixed one-hour duration.
-        // This will be replaced with service-based duration
-        // once a duration column is added to salon_services.
-
-        $endObject = clone $startObject;
-        $endObject->modify('+1 hour');
-
-        $endTime = $endObject->format('H:i:s');
-
-        // Ensure appointment does not extend beyond closing time
-        if ($endTime > '20:00:00') {
-            throw new Exception(
-                "The selected appointment extends beyond salon operating hours."
-            );
-        }
-
-
-        // ==========================================
-        // 8. DETERMINE AVAILABLE STYLIST
-        // ==========================================
-
-        $stylistId = null;
-
-        if ($selectedStylist === 'auto') {
-
-            // Automatically assign the first available stylist
-            foreach ($stylists as $stylist) {
-
-                $currentStylistId = (int)$stylist['stylist_id'];
-
-                $available = isStylistAvailable(
-                    $conn,
-                    $currentStylistId,
-                    $appointmentDate,
-                    $startTime,
-                    $endTime
-                );
-
-                if ($available) {
-                    $stylistId = $currentStylistId;
-                    break;
-                }
-            }
-
-            // Stop if no stylist is available
-            if ($stylistId === null) {
-                throw new Exception(
-                    "No stylist is available for this time slot."
-                );
-            }
-
-        } else {
-
-            // Validate manually selected stylist ID
-            if (
-                !ctype_digit((string)$selectedStylist) ||
-                (int)$selectedStylist <= 0
-            ) {
-                throw new Exception(
-                    "Invalid stylist selection."
-                );
-            }
-
-            $stylistId = (int)$selectedStylist;
-
-            // Retrieve valid stylist IDs from the database
-            $validStylistIds = array_map(
-                'intval',
-                array_column($stylists, 'stylist_id')
-            );
-
-            if (!in_array($stylistId, $validStylistIds, true)) {
-                throw new Exception(
-                    "The selected stylist does not exist."
-                );
-            }
-
-            // Check whether the selected stylist is available
-            if (!isStylistAvailable(
-                $conn,
-                $stylistId,
-                $appointmentDate,
-                $startTime,
-                $endTime
-            )) {
-                throw new Exception(
-                    "The selected stylist is not available for this time slot."
-                );
-            }
-        }
-
-
-        // ==========================================
-        // 9. CREATE BOOKING ENTITY
-        // ==========================================
-
-        $booking = new Booking(
-            $customerName,
-            $customerEmail,
-            $customerPhone,
-            $appointmentDate,
-            $startTime,
-            $endTime,
-            $stylistId
-        );
-
-
-        // ==========================================
-        // 10. ADD SELECTED SERVICES TO BOOKING
-        // ==========================================
-
-        foreach ($serviceIds as $serviceId) {
-
-            // Retrieve the current service price
-            $servicePrice = (float)$validServices[$serviceId]['price'];
-
-            // Attach service ID and price to booking
-            $booking->addBookingItem(
-                $serviceId,
-                $servicePrice
-            );
-        }
-
-
-        // ==========================================
-        // 11. SAVE BOOKING INTO DATABASE
-        // ==========================================
-
-        // Start database transaction
-        mysqli_begin_transaction($conn);
+    /**
+     * Return the open slots for one date as JSON. JavaScript on the booking
+     * page calls this when the customer picks a date.
+     */
+    public function getAvailableSlots(): void
+    {
+        header('Content-Type: application/json');
 
         try {
-
-            // Save booking and its selected services
-            $bookingId = $bookingRepository->saveBooking($booking);
-
-            if (!$bookingId) {
-                throw new Exception(
-                    "Failed to save your appointment."
-                );
-            }
-
-            // Commit all database changes
-            mysqli_commit($conn);
-
-            $successMessage =
-                "Your appointment has been booked successfully!";
-
-        } catch (Throwable $e) {
-
-            // Roll back changes if any insertion fails
-            mysqli_rollback($conn);
-
-            throw $e;
+            $date = $this->readText($_GET, 'date');
+            $this->validateDate($date);
+            $stylistIdsByTime = $this->bookingService->getAvailableStylists($date);
+        } catch (BookingException $e) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+            return;
         }
 
-} catch (Throwable $e) {
-    $errorMessage = $e->getMessage();
-}
-}
+        $slots = [];
 
-?>
+        foreach ($stylistIdsByTime as $time => $stylistIds) {
+            $slots[] = ['time' => $time, 'stylist_ids' => $stylistIds];
+        }
+
+        echo json_encode(['status' => 'success', 'date' => $date, 'slots' => $slots]);
+    }
+
+    /** Handle the submitted booking form. */
+    public function submitBooking(): void
+    {
+        try {
+            $request = $this->readBookingRequest();
+            $_SESSION['confirmed_booking'] = $this->bookingService->bookAppointment($request);
+        } catch (BookingException $e) {
+            // Expected problem, e.g. the slot was taken. Safe to show.
+            $this->showBookingForm($e->getMessage(), $_POST);
+            return;
+        } catch (Throwable $e) {
+            // Unexpected problem. Log the details, but do not show them.
+            error_log((string) $e);
+            $this->showBookingForm('Something went wrong on our side. Please try again.', $_POST);
+            return;
+        }
+
+        // Redirect so that refreshing the page does not book a second time.
+        header('Location: index.php?action=confirmation');
+        exit;
+    }
+
+    /** Show the receipt for the booking this customer just made. */
+    public function showConfirmation(): void
+    {
+        if (!isset($_SESSION['confirmed_booking'])) {
+            header('Location: index.php');
+            exit;
+        }
+
+        $booking = $_SESSION['confirmed_booking'];
+
+        require __DIR__ . '/../views/booking/confirmation.php';
+    }
+
+    /**
+     * Read and check the form. The browser also checks it, but a browser check
+     * can be skipped, so the server must always check again.
+     */
+    private function readBookingRequest(): array
+    {
+        $request = [
+            'customer_name' => $this->readText($_POST, 'customer_name'),
+            'customer_email' => $this->readText($_POST, 'customer_email'),
+            'customer_phone' => $this->readText($_POST, 'customer_phone'),
+            'appointment_date' => $this->readText($_POST, 'appointment_date'),
+            'start_time' => $this->readText($_POST, 'start_time'),
+            'stylist_id' => $this->readText($_POST, 'stylist_id') ?: 'auto',
+            'service_ids' => $_POST['service_ids'] ?? [],
+        ];
+
+        // The length limits match the columns in the bookings table.
+        if ($request['customer_name'] === '' || mb_strlen($request['customer_name']) > 100) {
+            throw new BookingException('Please enter your name (up to 100 characters).');
+        }
+
+        if (
+            !filter_var($request['customer_email'], FILTER_VALIDATE_EMAIL) ||
+            strlen($request['customer_email']) > 150
+        ) {
+            throw new BookingException('Please enter a valid email address.');
+        }
+
+        if (!preg_match('/^\+?[0-9][0-9 \-]{7,18}$/', $request['customer_phone'])) {
+            throw new BookingException('Please enter a valid phone number, for example 012-3456789.');
+        }
+
+        if (!is_array($request['service_ids']) || $request['service_ids'] === []) {
+            throw new BookingException('Please select at least one salon service.');
+        }
+
+        foreach ($request['service_ids'] as $serviceId) {
+            if (!is_string($serviceId) || !ctype_digit($serviceId)) {
+                throw new BookingException('Invalid service selection.');
+            }
+        }
+
+        if ($request['stylist_id'] !== 'auto' && !ctype_digit($request['stylist_id'])) {
+            throw new BookingException('Invalid stylist selection.');
+        }
+
+        $this->validateDate($request['appointment_date']);
+
+        if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d:00$/', $request['start_time'])) {
+            throw new BookingException('Please select an appointment time.');
+        }
+
+        return $request;
+    }
+
+    private function validateDate(string $date): void
+    {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        // Comparing the text again rejects impossible dates such as 2026-02-31.
+        if (!$parsed || $parsed->format('Y-m-d') !== $date || $date < date('Y-m-d')) {
+            throw new BookingException('Please choose a valid date, today or later.');
+        }
+    }
+
+    /** Read one text value. Returns '' if it is missing or is not text. */
+    private function readText(array $source, string $key): string
+    {
+        $value = $source[$key] ?? '';
+
+        return is_string($value) ? trim($value) : '';
+    }
+}
