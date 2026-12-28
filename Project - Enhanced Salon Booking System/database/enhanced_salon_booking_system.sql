@@ -61,7 +61,8 @@ CREATE TABLE `bookings` (
 CREATE TABLE `booking_items` (
   `booking_item_id` int(11) NOT NULL,
   `booking_id` int(11) NOT NULL,
-  `service_id` int(11) NOT NULL
+  `service_id` int(11) NOT NULL,
+  `price_at_booking` decimal(10,2) NOT NULL DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -216,6 +217,19 @@ ALTER TABLE `booking_items`
 --
 ALTER TABLE `notifications`
   ADD CONSTRAINT `notifications_ibfk_1` FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`booking_id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Default seed data for `services` and `stylists`
+--
+INSERT INTO `services` (`service_id`, `service_name`, `description`, `price`) VALUES
+(1, 'Signature Haircut & Wash', 'Precision cut, relaxing scalp wash, and blow-dry styling.', 45.00),
+(2, 'Keratin Hair Spa Treatment', 'Deep conditioning repair mask with steam therapy.', 120.00),
+(3, 'Full Hair Coloring', 'Ammonia-free gloss color tailored to your tone.', 180.00);
+
+INSERT INTO `stylists` (`stylist_id`, `name`, `calcom_account_id`, `event_type_id`) VALUES
+(1, 'Aina Sofea (Senior Stylist)', 'aina-sofea', '8439782'),
+(2, 'Daniel Lim (Color Specialist)', 'daniel-lim', '8440434');
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

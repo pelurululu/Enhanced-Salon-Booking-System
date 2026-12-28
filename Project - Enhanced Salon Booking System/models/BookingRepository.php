@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/Booking.php';
@@ -14,11 +13,11 @@ class BookingRepository
     }
 
     // Save booking information into the bookings table
-public function saveBooking(Booking $booking)
-{
-    $bookingData = $booking->createBooking();
+    public function saveBooking(Booking $booking)
+    {
+        $bookingData = $booking->createBooking();
 
-    $sql = "INSERT INTO bookings
+        $sql = "INSERT INTO bookings
             (
                 calcom_booking_uid,
                 customer_name,
@@ -31,73 +30,73 @@ public function saveBooking(Booking $booking)
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
-    $stmt = mysqli_prepare($this->conn, $sql);
-
-    if (!$stmt) {
-        throw new Exception(
-            "Booking INSERT preparation failed: " .
-            mysqli_error($this->conn)
-        );
-    }
-
-    mysqli_stmt_bind_param(
-        $stmt,
-        "sssssssi",
-        $bookingData['calcom_booking_uid'],
-        $bookingData['customer_name'],
-        $bookingData['customer_email'],
-        $bookingData['customer_phone'],
-        $bookingData['appointment_date'],
-        $bookingData['start_time'],
-        $bookingData['end_time'],
-        $bookingData['stylist_id']
-    );
-
-    if (!mysqli_stmt_execute($stmt)) {
-        $error = mysqli_stmt_error($stmt);
-        mysqli_stmt_close($stmt);
-
-        throw new Exception("Booking INSERT failed: " . $error);
-    }
-
-    $bookingId = mysqli_insert_id($this->conn);
-    mysqli_stmt_close($stmt);
-
-    foreach ($booking->getBookingItems() as $item) {
-
-        $sql = "INSERT INTO booking_items
-                (booking_id, service_id, price_at_booking)
-                VALUES (?, ?, ?)";
-
         $stmt = mysqli_prepare($this->conn, $sql);
 
         if (!$stmt) {
             throw new Exception(
-                "Booking item preparation failed: " .
+                "Booking INSERT preparation failed: " .
                 mysqli_error($this->conn)
             );
         }
 
         mysqli_stmt_bind_param(
             $stmt,
-            "iid",
-            $bookingId,
-            $item['service_id'],
-            $item['price_at_booking']
+            "sssssssi",
+            $bookingData['calcom_booking_uid'],
+            $bookingData['customer_name'],
+            $bookingData['customer_email'],
+            $bookingData['customer_phone'],
+            $bookingData['appointment_date'],
+            $bookingData['start_time'],
+            $bookingData['end_time'],
+            $bookingData['stylist_id']
         );
 
         if (!mysqli_stmt_execute($stmt)) {
             $error = mysqli_stmt_error($stmt);
             mysqli_stmt_close($stmt);
 
-            throw new Exception("Booking item INSERT failed: " . $error);
+            throw new Exception("Booking INSERT failed: " . $error);
         }
 
+        $bookingId = mysqli_insert_id($this->conn);
         mysqli_stmt_close($stmt);
-    }
 
-    return $bookingId;
-}
+        foreach ($booking->getBookingItems() as $item) {
+
+            $sql = "INSERT INTO booking_items
+                (booking_id, service_id, price_at_booking)
+                VALUES (?, ?, ?)";
+
+            $stmt = mysqli_prepare($this->conn, $sql);
+
+            if (!$stmt) {
+                throw new Exception(
+                    "Booking item preparation failed: " .
+                    mysqli_error($this->conn)
+                );
+            }
+
+            mysqli_stmt_bind_param(
+                $stmt,
+                "iid",
+                $bookingId,
+                $item['service_id'],
+                $item['price_at_booking']
+            );
+
+            if (!mysqli_stmt_execute($stmt)) {
+                $error = mysqli_stmt_error($stmt);
+                mysqli_stmt_close($stmt);
+
+                throw new Exception("Booking item INSERT failed: " . $error);
+            }
+
+            mysqli_stmt_close($stmt);
+        }
+
+        return $bookingId;
+    }
 
     // Find a booking using its booking ID
     public function findBooking($booking_id)
@@ -140,7 +139,7 @@ public function saveBooking(Booking $booking)
                     ss.service_name,
                     bi.price_at_booking
                 FROM booking_items bi
-                INNER JOIN salon_services ss
+                INNER JOIN services ss
                     ON bi.service_id = ss.service_id
                 WHERE bi.booking_id = ?";
 

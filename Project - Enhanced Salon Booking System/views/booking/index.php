@@ -16,9 +16,14 @@ $bootstrapIcons = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font
 $bootstrapJs = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js';
 $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
 
-$heroImg = '../../public/images/hero-salon.jpg';
-$collageImg1 = '../../public/images/hero-salon5.jpg';
-$collageImg2 = '../../public/images/hero-salon4.jpg';
+$isViewDir = (strpos($_SERVER['SCRIPT_NAME'], '/views/') !== false);
+$assetBase = $isViewDir ? '../../public' : '../public';
+$bookingHomeUrl = $isViewDir ? 'index.php' : 'index.php?action=book';
+$adminLoginUrl = $isViewDir ? '../admin/login.php' : '../admin/login.php';
+
+$heroImg = $assetBase . '/images/hero-salon.jpg';
+$collageImg1 = $assetBase . '/images/hero-salon5.jpg';
+$collageImg2 = $assetBase . '/images/hero-salon4.jpg';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -30,7 +35,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
     <link rel="stylesheet" href="<?= $googleFonts ?>">
     <link rel="stylesheet" href="<?= $bootstrapCss ?>">
     <link rel="stylesheet" href="<?= $bootstrapIcons ?>">
-    <link rel="stylesheet" href="../../public/css/salon-theme.css?v=10">
+    <link rel="stylesheet" href="<?= $assetBase ?>/css/salon-theme.css?v=10">
 </head>
 
 <body>
@@ -108,7 +113,9 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
         </div>
     <?php endif; ?>
 
-    <form action="../../public/index.php?action=book" method="POST">
+    <form
+        action="/Enhanced-Salon-Booking-System/Project%20-%20Enhanced%20Salon%20Booking%20System/public/index.php?action=book"
+        method="POST">
 
         <!-- 2. FULL-BLEED BLUSH SERVICE MENU BAND (Borderless Rows) -->
         <section id="menu-section" class="collage-block-blush py-5">
@@ -361,7 +368,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
             dateHelperText.classList.add('d-none');
 
             // Grey out unavailable slots for the chosen date (defaulting to ['15:30:00'] if date isn't in sample map)
-            const blockedSlots = unavailableSlotsByDate[selectedDate] ?? ['15:30:00'];
+            const blockedSlots = unavailableSlotsByDate[selectedDate] ?? [];
             let firstAvailableRadio = null;
 
             slotRadios.forEach(radio => {
@@ -376,6 +383,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
                 }
             });
 
+
             // Auto-select the first available slot if none is currently selected
             if (!document.querySelector('.slot-radio:checked') && firstAvailableRadio) {
                 firstAvailableRadio.checked = true;
@@ -385,8 +393,11 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
         }
 
         function updateAvailableStylists() {
+            const selectedDate = dateInput ? dateInput.value : '';
             const selectedSlot = document.querySelector('.slot-radio:checked')?.value || '';
-            const busyIds = busyStylistsBySlot[selectedSlot] || [];
+            const busyIds = (selectedDate && selectedSlot)
+                ? (busyStylistsBySlot[selectedDate]?.[selectedSlot] || [])
+                : [];
 
             stylistRadios.forEach(radio => {
                 const id = parseInt(radio.dataset.stylistId);
@@ -403,6 +414,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
 
         dateInput.addEventListener('change', handleDateChange);
         slotRadios.forEach(r => r.addEventListener('change', updateAvailableStylists));
+
 
         // 3. Prevent submitting with zero services selected (PASTE HERE)
         document.querySelector('form').addEventListener('submit', function (e) {
