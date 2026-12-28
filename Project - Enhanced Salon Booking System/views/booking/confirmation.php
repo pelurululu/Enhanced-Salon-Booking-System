@@ -1,21 +1,100 @@
 <?php
-if (!isset($booking) || !is_array($booking)) {
-    $booking = [];
+// ==========================================
+// 1. DATABASE CONNECTION
+// ==========================================
+
+require_once __DIR__ . '/../../config/db_connect.php';
+
+
+// ==========================================
+// 2. RETRIEVE BOOKING ID
+// ==========================================
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
 }
 
-$booking = array_merge([
-    'calcom_booking_uid' => 'CAL-2026-9901',
-    'customer_name' => 'Nur Ainaa Yasmin',
-    'customer_email' => 'ainaaziss2002@gmail.com',
-    'customer_phone' => '012-3456789',
-    'stylist_name' => 'Daniel Lim',
-    'appointment_date' => '2026-12-28',
-    'start_time' => '14:00:00',
-    'end_time' => '15:00:00',
-    'services' => 'Signature Haircut & Wash, Keratin Hair Spa',
-    'total_price' => '165.00',
-    'email_status' => 'SENT'
-], $booking);
+$bookingId = $_SESSION['booking_id'] ?? null;
+
+if (!$bookingId || !ctype_digit((string)$bookingId)) {
+    die("Invalid booking reference.");
+}
+
+
+// ==========================================
+// 3. RETRIEVE BOOKING AND STYLIST DETAILS
+// ==========================================
+
+$sql = "SELECT
+            b.*,
+            s.name AS stylist_name
+        FROM bookings b
+        LEFT JOIN stylists s
+            ON b.stylist_id = s.stylist_id
+        WHERE b.booking_id = ?";
+
+$stmt = mysqli_prepare($conn, $sql);
+
+if (!$stmt) {
+    die("Unable to retrieve booking details.");
+}
+
+mysqli_stmt_bind_param($stmt, "i", $bookingId);
+mysqli_stmt_execute($stmt);
+
+$result = mysqli_stmt_get_result($stmt);
+$booking = mysqli_fetch_assoc($result);
+
+mysqli_stmt_close($stmt);
+
+if (!$booking) {
+    die("Booking not found.");
+}
+
+
+// ==========================================
+// 4. RETRIEVE SELECTED SERVICES
+// ==========================================
+
+$sql = "SELECT
+            ss.service_name,
+            bi.price_at_booking AS price
+        FROM booking_items bi
+        JOIN services ss
+            ON bi.service_id = ss.service_id
+        WHERE bi.booking_id = ?";
+
+$stmt = mysqli_prepare($conn, $sql);
+
+if (!$stmt) {
+    die("Unable to retrieve booking services.");
+}
+
+mysqli_stmt_bind_param($stmt, "i", $bookingId);
+mysqli_stmt_execute($stmt);
+
+$result = mysqli_stmt_get_result($stmt);
+
+$serviceNames = [];
+$totalPrice = 0;
+
+while ($item = mysqli_fetch_assoc($result)) {
+    $serviceNames[] = $item['service_name'];
+    $totalPrice += (float)$item['price'];
+}
+
+mysqli_stmt_close($stmt);
+
+
+// ==========================================
+// 5. PREPARE BOOKING RECEIPT DATA
+// ==========================================
+
+$booking['services'] = implode(', ', $serviceNames);
+$booking['total_price'] = $totalPrice;
+
+// Temporary until Brevo email integration
+$booking['email_status'] = 'PENDING';
 
 
 $bootstrapCss = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
