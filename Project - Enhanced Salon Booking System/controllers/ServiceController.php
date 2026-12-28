@@ -210,3 +210,4 @@ $avgPrice = $totalServices > 0
 require_once __DIR__ . '/../views/admin/services.php';
 
 ?>
+
