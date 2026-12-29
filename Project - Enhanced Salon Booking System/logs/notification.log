@@ -218,3 +218,39 @@
 
 2026-12-29 04:28:12 | BookingID: 5 | Type: STYLIST_NOTIFICATION | To: yuri44468@gmail.com | Status: SENT | Resp: {"messageId":"<202612290328.52712461498@smtp-relay.mailin.fr>"}
 
+2026-12-29 07:55:48 | BookingID: 1 | Type: CUSTOMER_CONFIRMATION | To: muhdzulkml144@gmail.com | Status: SENT | Resp: {"messageId":"<202612290655.10575071450@smtp-relay.mailin.fr>"}
+
+2026-12-29 07:55:48 | BookingID: 1 | Type: STYLIST_NOTIFICATION | To: yuri44468@gmail.com | Status: SENT | Resp: {"messageId":"<202612290655.76423796784@smtp-relay.mailin.fr>"}
+
+2026-12-29 08:40:34 | BookingID: 2 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612290740.32840853148@smtp-relay.mailin.fr>"}
+
+2026-12-29 08:40:34 | BookingID: 2 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612290740.48654313973@smtp-relay.mailin.fr>"}
+
+2026-12-29 09:02:47 | BookingID: 1 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612290802.83543418723@smtp-relay.mailin.fr>"}
+
+2026-12-29 09:02:48 | BookingID: 1 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612290802.63095423817@smtp-relay.mailin.fr>"}
+
+2026-12-29 09:06:44 | BookingID: 2 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612290806.72255421321@smtp-relay.mailin.fr>"}
+
+2026-12-29 09:06:44 | BookingID: 2 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612290806.52043538208@smtp-relay.mailin.fr>"}
+
+2026-12-29 09:59:30 | BookingID: 1 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612290859.72418146751@smtp-relay.mailin.fr>"}
+
+2026-12-29 09:59:31 | BookingID: 1 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612290859.91223421386@smtp-relay.mailin.fr>"}
+
+2026-12-29 10:21:19 | BookingID: 2 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612290921.41749816054@smtp-relay.mailin.fr>"}
+
+2026-12-29 10:21:20 | BookingID: 2 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612290921.73874814183@smtp-relay.mailin.fr>"}
+
+2026-12-29 16:22:38 | BookingID: 3 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612291522.25071547122@smtp-relay.mailin.fr>"}
+
+2026-12-29 16:22:39 | BookingID: 3 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612291522.88967695852@smtp-relay.mailin.fr>"}
+
+2026-12-29 16:32:50 | BookingID: 1 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612291532.14518722177@smtp-relay.mailin.fr>"}
+
+2026-12-29 16:32:51 | BookingID: 1 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612291532.69858516750@smtp-relay.mailin.fr>"}
+
+2026-12-29 16:47:37 | BookingID: 2 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612291547.30786141556@smtp-relay.mailin.fr>"}
+
+2026-12-29 16:47:38 | BookingID: 2 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612291547.36557724374@smtp-relay.mailin.fr>"}
+

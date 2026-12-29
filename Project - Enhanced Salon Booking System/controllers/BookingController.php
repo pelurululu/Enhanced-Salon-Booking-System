@@ -28,12 +28,71 @@ $stylists = $stylistModel->getAll();
 $errorMessage = null;
 $successMessage = null;
 
+// ==========================================
+// 1B. LOAD LIVE AVAILABILITY (CAL.COM API V2 + MYSQL FALLBACK)
+// ==========================================
+$unavailableSlotsByDate = [];
+$busyStylistsBySlot = [];
+
+$secretsFile = __DIR__ . '/../config/secrets.php';
+$secrets = file_exists($secretsFile) ? require $secretsFile : [];
+$calComKeys = $secrets['calcom_keys'] ?? [];
+
+$totalStylistsCount = count($stylists);
+$slotStylistMap = [];
+$calComSynced = false;
+
+foreach ($stylists as $st) {
+    $sId = (int) $st['stylist_id'];
+    $eId = (int) ($st['event_type_id'] ?? 0);
+    $key = $calComKeys[$sId] ?? '';
+
+    if ($key !== '' && strpos($key, 'YOUR_') !== 0) {
+        $adapter = new CalComAdapter($key, $eId);
+        $liveBookings = $adapter->getUpcomingBookings();
+
+        if ($liveBookings !== null) {
+            $calComSynced = true;
+            foreach ($liveBookings as $lb) {
+                $d = $lb['date'];
+                $t = $lb['time'];
+                $slotStylistMap[$d][$t][] = $sId;
+                $busyStylistsBySlot[$d][$t][] = $sId;
+            }
+        }
+    }
+}
+
+// Fallback to local MySQL bookings only if Cal.com API keys are not configured
+if (!$calComSynced) {
+    $bookedQuery = mysqli_query($conn, "SELECT appointment_date, start_time, stylist_id FROM bookings WHERE appointment_date >= CURDATE()");
+    if ($bookedQuery) {
+        while ($bRow = mysqli_fetch_assoc($bookedQuery)) {
+            $d = $bRow['appointment_date'];
+            $t = $bRow['start_time'];
+            $sId = (int) $bRow['stylist_id'];
+
+            $slotStylistMap[$d][$t][] = $sId;
+            $busyStylistsBySlot[$d][$t][] = $sId;
+        }
+    }
+}
+
+// Only grey out a time slot if ALL stylists are booked on that specific date & time
+foreach ($slotStylistMap as $d => $times) {
+    foreach ($times as $t => $bookedIds) {
+        if ($totalStylistsCount > 0 && count(array_unique($bookedIds)) >= $totalStylistsCount) {
+            $unavailableSlotsByDate[$d][] = $t;
+        }
+    }
+}
+
 
 // ==========================================
 // 2. CHECK STYLIST AVAILABILITY
 // ==========================================
 
-// Check whether a stylist has an overlapping booking
+// Check whether a stylist has an overlapping booking (Cal.com live first, MySQL fallback)
 function isStylistAvailable(
     $conn,
     $stylistId,
@@ -41,6 +100,13 @@ function isStylistAvailable(
     $startTime,
     $endTime
 ) {
+    global $calComSynced, $busyStylistsBySlot;
+
+    if ($calComSynced) {
+        $busyIds = $busyStylistsBySlot[$appointmentDate][$startTime] ?? [];
+        return !in_array((int) $stylistId, $busyIds, true);
+    }
+
     $sql = "SELECT COUNT(*) AS total
             FROM bookings
             WHERE stylist_id = ?
@@ -49,36 +115,21 @@ function isStylistAvailable(
             AND end_time > ?";
 
     $stmt = mysqli_prepare($conn, $sql);
-
     if (!$stmt) {
-        throw new Exception(
-            "Unable to check stylist availability."
-        );
+        throw new Exception("Unable to check stylist availability.");
     }
 
-    mysqli_stmt_bind_param(
-        $stmt,
-        "isss",
-        $stylistId,
-        $appointmentDate,
-        $endTime,
-        $startTime
-    );
+    mysqli_stmt_bind_param($stmt, "isss", $stylistId, $appointmentDate, $endTime, $startTime);
 
     if (!mysqli_stmt_execute($stmt)) {
         mysqli_stmt_close($stmt);
-
-        throw new Exception(
-            "Failed to retrieve stylist availability."
-        );
+        throw new Exception("Failed to retrieve stylist availability.");
     }
 
     $result = mysqli_stmt_get_result($stmt);
     $row = mysqli_fetch_assoc($result);
-
     mysqli_stmt_close($stmt);
 
-    // No overlapping bookings means the stylist is available
     return (int) $row['total'] === 0;
 }
 
@@ -361,35 +412,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } catch (Throwable $e) {
         $errorMessage = $e->getMessage();
-    }
-}
-
-// Retrieve real booked slots & busy stylists from MySQL for the UI grey-out
-$unavailableSlotsByDate = [];
-$busyStylistsBySlot = [];
-
-$bookedQuery = mysqli_query($conn, "SELECT appointment_date, start_time, stylist_id FROM bookings WHERE appointment_date >= CURDATE()");
-if ($bookedQuery) {
-    $totalStylistsCount = count($stylists);
-    $slotStylistMap = [];
-
-    while ($bRow = mysqli_fetch_assoc($bookedQuery)) {
-        $d = $bRow['appointment_date'];
-        $t = $bRow['start_time'];
-        $sId = (int) $bRow['stylist_id'];
-
-        $slotStylistMap[$d][$t][] = $sId;
-        // Track busy stylists per SPECIFIC date AND time slot
-        $busyStylistsBySlot[$d][$t][] = $sId;
-    }
-
-    // Only grey out a time slot if ALL stylists are booked on that specific date & time
-    foreach ($slotStylistMap as $d => $times) {
-        foreach ($times as $t => $bookedIds) {
-            if ($totalStylistsCount > 0 && count(array_unique($bookedIds)) >= $totalStylistsCount) {
-                $unavailableSlotsByDate[$d][] = $t;
-            }
-        }
     }
 }
 

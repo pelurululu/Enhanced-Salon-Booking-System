@@ -60,7 +60,7 @@ class BookingIntegrationMiddleware
 
         $stylistEmails = [
             1 => 'ainaaziss2002@gmail.com',
-            2 => 'yuri44468@gmail.com',
+            2 => 'limdaniel29823@gmail.com',
         ];
         $assignedStylistEmail = $stylistEmails[$stylistId] ?? 'ainaaziss2002@gmail.com';
 

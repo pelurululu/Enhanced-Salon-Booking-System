@@ -91,6 +91,138 @@ class CalComAdapter
         ];
     }
 
+    /**
+     * Fetch live active bookings from Cal.com API v2.
+     * Cancelled or rejected bookings are excluded so their slots reopen immediately.
+     */
+    public function getUpcomingBookings(): ?array
+    {
+        if ($this->apiKey === '' || strpos($this->apiKey, 'YOUR_') === 0) {
+            return null;
+        }
+
+        $ch = curl_init($this->apiUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPGET => true,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . $this->apiKey,
+                'cal-api-version: 2024-08-13',
+                'Content-Type: application/json'
+            ],
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_TIMEOUT => 10
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode < 200 || $httpCode >= 300) {
+            $this->logCalCom("GET_BOOKINGS failed | HTTP=$httpCode");
+            return null;
+        }
+
+        $decoded = json_decode((string) $response, true);
+        $items = $decoded['data']['bookings'] ?? ($decoded['data'] ?? []);
+        if (!is_array($items)) {
+            return null;
+        }
+
+        $slots = [];
+        foreach ($items as $item) {
+            if (!is_array($item) || empty($item['start'])) {
+                continue;
+            }
+            $status = strtolower((string) ($item['status'] ?? 'accepted'));
+            if ($status === 'cancelled' || $status === 'rejected') {
+                continue;
+            }
+
+            try {
+                $dt = new DateTime($item['start']);
+                $dt->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'));
+                $slots[] = [
+                    'date' => $dt->format('Y-m-d'),
+                    'time' => $dt->format('H:i:s'),
+                    'uid' => $item['uid'] ?? ''
+                ];
+            } catch (Throwable $e) {
+                continue;
+            }
+        }
+
+        $this->logCalCom("GET_BOOKINGS OK | ActiveSlots=" . count($slots));
+        return $slots;
+    }
+
+    /**
+     * Fetch live available start times from Cal.com API v2 Slots endpoint.
+     * Automatically respects each stylist's working hours, days off, and booked slots.
+     */
+    public function getAvailableSlots(string $startDate, string $endDate): ?array
+    {
+        if ($this->apiKey === '' || strpos($this->apiKey, 'YOUR_') === 0 || $this->defaultEventTypeId <= 0) {
+            return null;
+        }
+
+        $query = http_build_query([
+            'eventTypeId' => $this->defaultEventTypeId,
+            'start' => $startDate . 'T00:00:00.000Z',
+            'end' => $endDate . 'T23:59:59.000Z',
+            'timeZone' => 'Asia/Kuala_Lumpur'
+        ]);
+
+        $ch = curl_init('https://cal.com?' . $query);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPGET => true,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . $this->apiKey,
+                'cal-api-version: 2024-09-04',
+                'Content-Type: application/json'
+            ],
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_TIMEOUT => 10
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode < 200 || $httpCode >= 300) {
+            return null;
+        }
+
+        $decoded = json_decode((string) $response, true);
+        $days = $decoded['data'] ?? [];
+        if (!is_array($days)) {
+            return null;
+        }
+
+        $openByDate = [];
+        foreach ($days as $dateKey => $slotsList) {
+            if (!is_array($slotsList)) {
+                continue;
+            }
+            foreach ($slotsList as $slotObj) {
+                $iso = is_array($slotObj) ? ($slotObj['start'] ?? '') : (string) $slotObj;
+                if ($iso === '') {
+                    continue;
+                }
+                try {
+                    $dt = new DateTime($iso);
+                    $dt->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'));
+                    $openByDate[$dt->format('Y-m-d')][] = $dt->format('H:i:s');
+                } catch (Throwable $e) {
+                    continue;
+                }
+            }
+        }
+
+        return $openByDate;
+    }
+
     private function logCalCom(string $message): void
     {
         $logDir = __DIR__ . '/../logs';
