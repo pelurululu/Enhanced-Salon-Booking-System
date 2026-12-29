@@ -59,6 +59,21 @@ foreach ($stylists as $st) {
                 $slotStylistMap[$d][$t][] = $sId;
                 $busyStylistsBySlot[$d][$t][] = $sId;
             }
+
+            // Grey out any standard salon slot outside this stylist's Cal.com working hours
+            $salonStandardSlots = ['10:00:00', '11:30:00', '14:00:00', '15:30:00', '17:00:00'];
+            $openSlotsMap = $adapter->getAvailableSlots(date('Y-m-d'), date('Y-m-d', strtotime('+14 days')));
+
+            if ($openSlotsMap !== null) {
+                foreach ($openSlotsMap as $d => $openTimes) {
+                    foreach ($salonStandardSlots as $stdTime) {
+                        if (!in_array($stdTime, $openTimes, true) && !in_array($sId, $busyStylistsBySlot[$d][$stdTime] ?? [], true)) {
+                            $slotStylistMap[$d][$stdTime][] = $sId;
+                            $busyStylistsBySlot[$d][$stdTime][] = $sId;
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -78,7 +93,7 @@ if (!$calComSynced) {
     }
 }
 
-// Only grey out a time slot if ALL stylists are booked on that specific date & time
+// Only grey out a time slot if ALL stylists are booked or off-shift on that specific date & time
 foreach ($slotStylistMap as $d => $times) {
     foreach ($times as $t => $bookedIds) {
         if ($totalStylistsCount > 0 && count(array_unique($bookedIds)) >= $totalStylistsCount) {

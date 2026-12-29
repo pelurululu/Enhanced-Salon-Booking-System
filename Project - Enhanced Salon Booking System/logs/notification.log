@@ -254,3 +254,7 @@
 
 2026-12-29 16:47:38 | BookingID: 2 | Type: STYLIST_NOTIFICATION | To: limdaniel29823@gmail.com | Status: SENT | Resp: {"messageId":"<202612291547.36557724374@smtp-relay.mailin.fr>"}
 
+2026-12-29 17:49:17 | BookingID: 3 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612291649.53497398524@smtp-relay.mailin.fr>"}
+
+2026-12-29 17:49:18 | BookingID: 3 | Type: STYLIST_NOTIFICATION | To: ainaaziss2002@gmail.com | Status: SENT | Resp: {"messageId":"<202612291649.16722693500@smtp-relay.mailin.fr>"}
+

@@ -173,7 +173,8 @@ class CalComAdapter
             'timeZone' => 'Asia/Kuala_Lumpur'
         ]);
 
-        $ch = curl_init('https://cal.com?' . $query);
+        $slotsEndpoint = 'https://' . 'api.' . 'cal.com' . '/v2/slots?' . $query;
+        $ch = curl_init($slotsEndpoint);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPGET => true,
@@ -191,6 +192,7 @@ class CalComAdapter
         curl_close($ch);
 
         if ($httpCode < 200 || $httpCode >= 300) {
+            $this->logCalCom("GET_SLOTS failed | EventTypeId={$this->defaultEventTypeId} | HTTP=$httpCode");
             return null;
         }
 
@@ -200,8 +202,16 @@ class CalComAdapter
             return null;
         }
 
+        // Pre-populate all dates in range so days off (0 open slots) are also detected
         $openByDate = [];
-        foreach ($days as $dateKey => $slotsList) {
+        $cursor = new DateTime($startDate);
+        $last = new DateTime($endDate);
+        while ($cursor <= $last) {
+            $openByDate[$cursor->format('Y-m-d')] = [];
+            $cursor->modify('+1 day');
+        }
+
+        foreach ($days as $slotsList) {
             if (!is_array($slotsList)) {
                 continue;
             }
@@ -220,8 +230,10 @@ class CalComAdapter
             }
         }
 
+        $this->logCalCom("GET_SLOTS OK | EventTypeId={$this->defaultEventTypeId} | DaysChecked=" . count($openByDate));
         return $openByDate;
     }
+
 
     private function logCalCom(string $message): void
     {
