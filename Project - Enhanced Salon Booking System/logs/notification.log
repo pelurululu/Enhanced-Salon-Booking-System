@@ -210,3 +210,11 @@
 
 2026-12-28 11:41:09 | BookingID: 3 | Type: STYLIST_NOTIFICATION | To: ainaaziss2002@gmail.com | Status: SENT | Resp: {"messageId":"<202612281041.37490262588@smtp-relay.mailin.fr>"}
 
+2026-12-29 04:09:04 | BookingID: 4 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612290309.90298490480@smtp-relay.mailin.fr>"}
+
+2026-12-29 04:09:05 | BookingID: 4 | Type: STYLIST_NOTIFICATION | To: ainaaziss2002@gmail.com | Status: SENT | Resp: {"messageId":"<202612290309.88944552716@smtp-relay.mailin.fr>"}
+
+2026-12-29 04:28:11 | BookingID: 5 | Type: CUSTOMER_CONFIRMATION | To: dhialana91@gmail.com | Status: SENT | Resp: {"messageId":"<202612290328.47776048803@smtp-relay.mailin.fr>"}
+
+2026-12-29 04:28:12 | BookingID: 5 | Type: STYLIST_NOTIFICATION | To: yuri44468@gmail.com | Status: SENT | Resp: {"messageId":"<202612290328.52712461498@smtp-relay.mailin.fr>"}
+

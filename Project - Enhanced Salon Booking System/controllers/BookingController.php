@@ -12,6 +12,7 @@ require_once __DIR__ . '/../models/Booking.php';
 require_once __DIR__ . '/../models/BookingRepository.php';
 require_once __DIR__ . '/../services/CalComAdapter.php';
 require_once __DIR__ . '/../services/BrevoAdapter.php';
+require_once __DIR__ . '/../middleware/BookingIntegrationMiddleware.php';
 
 
 // Initialise models and repository
@@ -310,10 +311,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
         // ==========================================
-        // 9. CALL CAL.COM API & CREATE BOOKING ENTITY
+        // 9. ROUTE BOOKING THROUGH INTEGRATION MIDDLEWARE
         // ==========================================
 
-        // Find selected stylist details (name + event_type_id)
         $stylistInfo = null;
         foreach ($stylists as $st) {
             if ((int) $st['stylist_id'] === $stylistId) {
@@ -324,150 +324,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stylistName = $stylistInfo['name'] ?? 'Assigned Stylist';
         $eventTypeId = (int) ($stylistInfo['event_type_id'] ?? 0);
 
-        // Build selected service names & total price
         $selectedServiceNames = [];
+        $bookingItems = [];
         $totalPrice = 0.0;
+
         foreach ($serviceIds as $serviceId) {
+            $price = (float) $validServices[$serviceId]['price'];
             $selectedServiceNames[] = $validServices[$serviceId]['service_name'];
-            $totalPrice += (float) $validServices[$serviceId]['price'];
+            $bookingItems[] = [
+                'service_id' => $serviceId,
+                'price' => $price
+            ];
+            $totalPrice += $price;
         }
-        $servicesSummary = implode(', ', $selectedServiceNames);
 
-        // Load secret API keys from local config/secrets.php (ignored by Git)
-        $secretsFile = __DIR__ . '/../config/secrets.php';
-        $secrets = file_exists($secretsFile) ? require $secretsFile : [];
-
-        // Sync appointment with Cal.com API (mapped per stylist_id)
-        $stylistCalComKeys = $secrets['calcom_keys'] ?? [
-            1 => 'YOUR_AINA_CALCOM_API_KEY_HERE',
-            2 => 'YOUR_DANIEL_CALCOM_API_KEY_HERE',
-        ];
-
-        $calComApiKey = $stylistCalComKeys[$stylistId] ?? 'YOUR_CALCOM_API_KEY_HERE';
-        $calComAdapter = new CalComAdapter($calComApiKey, $eventTypeId);
-
-        $calResult = $calComAdapter->createBooking([
+        $middleware = new BookingIntegrationMiddleware($conn, $bookingRepository);
+        $booking = $middleware->processBookingPipeline([
             'customer_name' => $customerName,
             'customer_email' => $customerEmail,
             'customer_phone' => $customerPhone,
-            'appointment_date' => $appointmentDate,
-            'start_time' => $startTime,
-            'event_type_id' => $eventTypeId,
-            'services' => $servicesSummary
-        ]);
-
-
-        $calcomBookingUid = $calResult['booking_uid'];
-
-        $booking = new Booking(
-            $customerName,
-            $customerEmail,
-            $customerPhone,
-            $appointmentDate,
-            $startTime,
-            $endTime,
-            $stylistId
-        );
-        $booking->setCalcomBookingUid($calcomBookingUid);
-
-        // ==========================================
-        // 10. ADD SELECTED SERVICES TO BOOKING
-        // ==========================================
-
-        foreach ($serviceIds as $serviceId) {
-            $servicePrice = (float) $validServices[$serviceId]['price'];
-            $booking->addBookingItem($serviceId, $servicePrice);
-        }
-
-        // ==========================================
-        // 11. SAVE BOOKING INTO DATABASE
-        // ==========================================
-
-        mysqli_begin_transaction($conn);
-
-        try {
-            $bookingId = $bookingRepository->saveBooking($booking);
-
-            if (!$bookingId) {
-                throw new Exception("Failed to save your appointment.");
-            }
-
-            mysqli_commit($conn);
-        } catch (Throwable $e) {
-            mysqli_rollback($conn);
-            throw $e;
-        }
-
-        // ==========================================
-        // 12. SEND BREVO CONFIRMATION EMAIL & LOAD RECEIPT
-        // ==========================================
-
-        // Map each stylist_id to their own stylist email inbox
-        $stylistEmails = [
-            1 => 'ainaaziss2002@gmail.com', // Aina Sofea's email
-            2 => 'yuri44468@gmail.com',     // Daniel Lim's email
-        ];
-        $assignedStylistEmail = $stylistEmails[$stylistId] ?? 'ainaaziss2002@gmail.com';
-
-        $brevoApiKey = $secrets['brevo_key'] ?? 'YOUR_BREVO_API_KEY_HERE';
-        $brevoAdapter = new BrevoAdapter($brevoApiKey);
-
-        $emailPayload = [
-            'booking_id' => $bookingId,
-            'calcom_booking_uid' => $calcomBookingUid,
-            'customer_name' => $customerName,
-            'customer_email' => $customerEmail,
-            'customer_phone' => $customerPhone,
-            'stylist_name' => $stylistName,
-            'stylist_email' => $assignedStylistEmail,
             'appointment_date' => $appointmentDate,
             'start_time' => $startTime,
             'end_time' => $endTime,
-            'services' => $servicesSummary,
+            'stylist_id' => $stylistId,
+            'stylist_name' => $stylistName,
+            'event_type_id' => $eventTypeId,
+            'services_summary' => implode(', ', $selectedServiceNames),
+            'items' => $bookingItems,
             'total_price' => $totalPrice
-        ];
+        ]);
 
-
-        $emailResult = $brevoAdapter->sendConfirmationEmail($emailPayload);
-        $emailPayload['email_status'] = $emailResult['customer']['status'] ?? 'SENT';
-
-        // Log both customer and stylist email deliveries into the `notifications` table
-        $notificationLogs = [
-            [
-                'recipient_email' => $customerEmail,
-                'notification_type' => 'CUSTOMER_CONFIRMATION',
-                'delivery_status' => $emailResult['customer']['status'] ?? 'FAILED',
-                'error_message' => $emailResult['customer']['error'] ?? null
-            ],
-            [
-                'recipient_email' => $assignedStylistEmail,
-                'notification_type' => 'STYLIST_ASSIGNMENT',
-                'delivery_status' => $emailResult['stylist']['status'] ?? 'FAILED',
-                'error_message' => $emailResult['stylist']['error'] ?? null
-            ]
-        ];
-
-        $notifStmt = mysqli_prepare($conn, "INSERT INTO notifications (booking_id, recipient_email, notification_type, delivery_status, sent_at, error_message) VALUES (?, ?, ?, ?, NOW(), ?)");
-        if ($notifStmt) {
-            foreach ($notificationLogs as $log) {
-                mysqli_stmt_bind_param(
-                    $notifStmt,
-                    "issss",
-                    $bookingId,
-                    $log['recipient_email'],
-                    $log['notification_type'],
-                    $log['delivery_status'],
-                    $log['error_message']
-                );
-                mysqli_stmt_execute($notifStmt);
-            }
-            mysqli_stmt_close($notifStmt);
-        }
-
-        // Render your Digital Confirmation Receipt View
-        $booking = $emailPayload;
+        // Render Digital Confirmation Receipt View
         require_once __DIR__ . '/../views/booking/confirmation.php';
         exit;
+
 
     } catch (Throwable $e) {
         $errorMessage = $e->getMessage();
