@@ -1,9 +1,18 @@
 <?php
-$services = $services ?? [
-    ['service_id' => 1, 'service_name' => 'Signature Haircut & Wash', 'description' => 'Precision cut, relaxing scalp wash, and blow-dry styling.', 'price' => '45.00'],
-    ['service_id' => 2, 'service_name' => 'Keratin Hair Spa Treatment', 'description' => 'Deep conditioning repair mask with steam therapy.', 'price' => '120.00'],
-    ['service_id' => 3, 'service_name' => 'Full Hair Coloring', 'description' => 'Ammonia-free gloss color tailored to your tone.', 'price' => '180.00'],
+
+$services = $services ?? [];
+$stylists = $stylists ?? [];
+
+$availableSlots = $availableSlots ?? [
+    '10:00:00',
+    '11:30:00',
+    '14:00:00',
+    '15:30:00',
+    '17:00:00'
 ];
+
+$errorMessage = $errorMessage ?? null;
+
 $stylists = $stylists ?? [
     ['stylist_id' => 1, 'name' => 'Aina Sofea (Senior Stylist)'],
     ['stylist_id' => 2, 'name' => 'Daniel Lim (Color Specialist)'],
@@ -373,9 +382,9 @@ let busyStylistsBySlot = {};
     try {
 
         // Request availability for the selected date
-       const availabilityUrl = new URL(
-    '../../public/index.php',
-    window.location.href
+     const availabilityUrl = new URL(
+    window.location.pathname,
+    window.location.origin
 );
 
 availabilityUrl.searchParams.set('action', 'availability');

@@ -31,9 +31,10 @@ $stylistModel = new Stylist($conn);
 $bookingRepository = new BookingRepository($conn);
 
 $services = $serviceModel->getAll();
+
 $stylists = $stylistModel->getAll();
 
-<<<<<<< HEAD
+
 // Load Cal.com API keys
 $secretsFile = __DIR__ . '/../config/secrets.php';
 $secrets = file_exists($secretsFile) ? require $secretsFile : [];
@@ -358,31 +359,6 @@ function isStylistAvailable(
     mysqli_stmt_close($stmt);
 
     return (int) $row['total'] === 0;
-=======
-$errorMessage = null;
-$successMessage = isset($_GET['booked'])
-    ? "Your appointment has been booked successfully!"
-    : null;
-
-// Check whether a stylist has an overlapping booking
-function isStylistAvailable($conn, $stylistId, $date, $startTime, $endTime)
-{
-    $stmt = mysqli_prepare(
-        $conn,
-        "SELECT COUNT(*) AS total
-         FROM bookings
-         WHERE stylist_id = ?
-         AND appointment_date = ?
-         AND start_time < ?
-         AND end_time > ?"
-    );
-    mysqli_stmt_bind_param($stmt, "isss", $stylistId, $date, $endTime, $startTime);
-    mysqli_stmt_execute($stmt);
-    $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-    mysqli_stmt_close($stmt);
-
-    return (int)$row['total'] === 0;
->>>>>>> origin/main
 }
 
 // Read a POST value safely (arrays are rejected)
@@ -431,15 +407,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         foreach ($serviceIds as $serviceId) {
             if (
-<<<<<<< HEAD
                 !is_scalar($serviceId) ||
                 !ctype_digit((string) $serviceId) ||
                 (int) $serviceId <= 0
-=======
-                !is_string($serviceId) ||
-                !ctype_digit($serviceId) ||
-                !isset($validServices[(int)$serviceId])
->>>>>>> origin/main
             ) {
                 throw new DomainException("Invalid service selection.");
             }
@@ -471,7 +441,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $endTime = $end->format('H:i:s');
 
-<<<<<<< HEAD
         // Prevent bookings for past times today
         $appointmentDateTime = DateTime::createFromFormat(
             '!Y-m-d H:i:s',
@@ -487,25 +456,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
 
-        // ==========================================
-        // 7. CALCULATE APPOINTMENT END TIME
-        // ==========================================
-
-        // TEMPORARY: Assign a fixed one-hour duration.
-        // This will be replaced with service-based duration
-        // once a duration column is added to salon_services.
-
-        $endObject = clone $startObject;
-        $endObject->modify('+1 hour');
-
-        $endTime = $endObject->format('H:i:s');
-
-        // Ensure appointment does not extend beyond closing time
-        if ($endTime > '20:00:00') {
-            throw new Exception(
-                "The selected appointment extends beyond salon operating hours."
-            );
-        }
 
 
         // ==========================================
@@ -615,100 +565,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $middleware = new BookingIntegrationMiddleware($conn, $bookingRepository);
         $booking = $middleware->processBookingPipeline([
-            'customer_name' => $customerName,
-            'customer_email' => $customerEmail,
-            'customer_phone' => $customerPhone,
-            'appointment_date' => $appointmentDate,
-            'start_time' => $startTime,
-            'end_time' => $endTime,
-            'stylist_id' => $stylistId,
-            'stylist_name' => $stylistName,
-            'event_type_id' => $eventTypeId,
-            'services_summary' => implode(', ', $selectedServiceNames),
-            'items' => $bookingItems,
-            'total_price' => $totalPrice
-        ]);
+    'customer_name' => $customerName,
+    'customer_email' => $customerEmail,
+    'customer_phone' => $customerPhone,
+    'appointment_date' => $appointmentDate,
+    'start_time' => $startTime,
+    'end_time' => $endTime,
+    'stylist_id' => $stylistId,
+    'stylist_name' => $stylistName,
+    'event_type_id' => $eventTypeId,
+    'services_summary' => implode(', ', $selectedServiceNames),
+    'items' => $bookingItems,
+    'total_price' => $totalPrice
+]);
 
-        // Render Digital Confirmation Receipt View
-        require_once __DIR__ . '/../views/booking/confirmation.php';
-        exit;
+// Store booking ID for confirmation page
+$_SESSION['booking_id'] = $booking['booking_id'];
+
+// Render Digital Confirmation Receipt View
+require_once __DIR__ . '/../views/booking/confirmation.php';
+exit;
 
 
     } catch (Throwable $e) {
         $errorMessage = $e->getMessage();
     }
 }
-
-// Load the Booking Form View (for initial GET load or if validation fails)
 require_once __DIR__ . '/../views/booking/index.php';
-=======
-        // Lock, check availability and save in one transaction
-        mysqli_begin_transaction($conn);
-
-        try {
-            mysqli_query($conn, "SELECT stylist_id FROM stylists FOR UPDATE");
-
-            $validStylistIds = array_map('intval', array_column($stylists, 'stylist_id'));
-
-            if ($selectedStylist === 'auto') {
-                $candidates = $validStylistIds;
-            } elseif (
-                ctype_digit($selectedStylist) &&
-                in_array((int)$selectedStylist, $validStylistIds, true)
-            ) {
-                $candidates = [(int)$selectedStylist];
-            } else {
-                throw new DomainException("Invalid stylist selection.");
-            }
-
-            $stylistId = null;
-            foreach ($candidates as $candidate) {
-                if (isStylistAvailable($conn, $candidate, $appointmentDate, $startTime, $endTime)) {
-                    $stylistId = $candidate;
-                    break;
-                }
-            }
-            if ($stylistId === null) {
-                throw new DomainException("No stylist is available for this time slot.");
-            }
-
-            $booking = new Booking(
-                $customerName,
-                $customerEmail,
-                $customerPhone,
-                $appointmentDate,
-                $startTime,
-                $endTime,
-                $stylistId
-            );
-
-            foreach ($serviceIds as $serviceId) {
-                $booking->addBookingItem($serviceId, (float)$validServices[$serviceId]['price']);
-            }
-
-            $bookingId = $bookingRepository->saveBooking($booking);
-
-            if (!$bookingId) {
-                throw new Exception("Failed to save your appointment.");
-            }
-
-            mysqli_commit($conn);
-        } catch (Throwable $e) {
-            mysqli_rollback($conn);
-            throw $e;
-        }
-
-        // Redirect so a page refresh cannot book twice
-        $_SESSION['booking_id'] = $bookingId;
-        header('Location: ../views/booking/confirmation.php');
-        exit;
-    } catch (DomainException $e) {
-        $errorMessage = $e->getMessage();
-    } catch (Throwable $e) {
-        error_log((string)$e);
-        $errorMessage = SHOW_ERRORS
-            ? $e->getMessage()
-            : "Something went wrong. Please try again.";
-    }
-}
->>>>>>> origin/main
