@@ -44,9 +44,9 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                 Luxe Studio Salon <span class="fs-6 fw-normal text-muted">Admin</span>
             </span>
             <div class="d-flex align-items-center gap-4">
-                <a href="../booking/index.php" class="text-decoration-none text-dark small fw-medium">View Booking
+                <a href="../views/booking/index.php" class="text-decoration-none text-dark small fw-medium">View Booking
                     Page</a>
-                <a href="../../admin/login.php?action=logout" class="btn btn-pill-outline btn-sm">Logout</a>
+                <a href="../views/admin/login.php?action=logout" class="btn btn-pill-outline btn-sm">Logout</a>
             </div>
         </div>
     </nav>
