@@ -133,20 +133,15 @@ class BookingRepository
         mysqli_stmt_close($stmt);
 
         // Retrieve all services associated with the booking
-        $sql = "SELECT
-                    bi.booking_item_id,
-                    bi.service_id,
-                    s.service_name,
-                    bi.price_at_booking
-                FROM booking_items bi
-<<<<<<< HEAD
-                INNER JOIN services ss
-                    ON bi.service_id = ss.service_id
-=======
-                INNER JOIN services s
-                    ON bi.service_id = s.service_id
->>>>>>> origin/main
-                WHERE bi.booking_id = ?";
+     $sql = "SELECT
+            bi.booking_item_id,
+            bi.service_id,
+            ss.service_name,
+            bi.price_at_booking
+        FROM booking_items bi
+        INNER JOIN services ss
+            ON bi.service_id = ss.service_id
+        WHERE bi.booking_id = ?";
 
         $stmt = mysqli_prepare($this->conn, $sql);
 
@@ -171,8 +166,4 @@ class BookingRepository
         return $booking;
     }
 }
-<<<<<<< HEAD
-
 ?>
-=======
->>>>>>> origin/main
