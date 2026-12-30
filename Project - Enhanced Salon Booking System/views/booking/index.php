@@ -16,9 +16,14 @@ $bootstrapIcons = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font
 $bootstrapJs = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js';
 $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
 
-$heroImg = '../../public/images/hero-salon.jpg';
-$collageImg1 = '../../public/images/hero-salon5.jpg';
-$collageImg2 = '../../public/images/hero-salon4.jpg';
+$isViewDir = (strpos($_SERVER['SCRIPT_NAME'], '/views/') !== false);
+$assetBase = $isViewDir ? '../../public' : '../public';
+$bookingHomeUrl = $isViewDir ? 'index.php' : 'index.php?action=book';
+$adminLoginUrl = $isViewDir ? '../admin/login.php' : '../admin/login.php';
+
+$heroImg = $assetBase . '/images/hero-salon.jpg';
+$collageImg1 = $assetBase . '/images/hero-salon5.jpg';
+$collageImg2 = $assetBase . '/images/hero-salon4.jpg';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -30,7 +35,7 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
     <link rel="stylesheet" href="<?= $googleFonts ?>">
     <link rel="stylesheet" href="<?= $bootstrapCss ?>">
     <link rel="stylesheet" href="<?= $bootstrapIcons ?>">
-    <link rel="stylesheet" href="../../public/css/salon-theme.css?v=10">
+    <link rel="stylesheet" href="<?= $assetBase ?>/css/salon-theme.css?v=10">
 </head>
 
 <body>
@@ -108,7 +113,9 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
         </div>
     <?php endif; ?>
 
-    <form action="../../public/index.php?action=book" method="POST">
+    <form
+        action="/Enhanced-Salon-Booking-System/Project%20-%20Enhanced%20Salon%20Booking%20System/public/index.php?action=book"
+        method="POST">
 
         <!-- 2. FULL-BLEED BLUSH SERVICE MENU BAND (Borderless Rows) -->
         <section id="menu-section" class="collage-block-blush py-5">
@@ -329,16 +336,8 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
         checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));
 
         // 2. Reveal Time Slots & Stylists After Date Selection + Grey-Out Logic
-        const unavailableSlotsByDate = <?= json_encode($unavailableSlotsByDate ?? [
-            // Example: specific dates with booked slots (Your Cal.com teammate can populate dynamically)
-            date('Y-m-d') => ['11:30:00', '15:30:00'],
-            date('Y-m-d', strtotime('+1 day')) => ['10:00:00', '14:00:00'],
-        ]) ?>;
-
-        const busyStylistsBySlot = <?= json_encode($busyStylistsBySlot ?? [
-            '10:00:00' => [2], // Daniel Lim unavailable at 10:00 AM
-            '14:00:00' => [1], // Aina Sofea unavailable at 02:00 PM
-        ]) ?>;
+       let unavailableSlotsByDate = {};
+let busyStylistsBySlot = {};
 
         const dateInput = document.getElementById('appointment_date');
         const dateHelperText = document.getElementById('date-helper-text');
@@ -347,62 +346,173 @@ $collageImg2 = '../../public/images/hero-salon4.jpg';
         const stylistRadios = document.querySelectorAll('.stylist-radio');
         const autoStylistRadio = document.getElementById('stylist_auto');
 
-        function handleDateChange() {
-            const selectedDate = dateInput.value;
+       async function handleDateChange() {
 
-            if (!selectedDate) {
-                slotAndStylistWrapper.classList.add('d-none');
-                dateHelperText.classList.remove('d-none');
-                return;
+    const selectedDate = dateInput.value;
+
+    // Hide the schedule if no date is selected
+    if (!selectedDate) {
+        slotAndStylistWrapper.classList.add('d-none');
+        dateHelperText.classList.remove('d-none');
+        return;
+    }
+
+    slotAndStylistWrapper.classList.remove('d-none');
+    dateHelperText.classList.add('d-none');
+
+    // Clear previous selections and disable controls while loading
+    slotRadios.forEach(radio => {
+        radio.checked = false;
+        radio.disabled = true;
+    });
+
+    stylistRadios.forEach(radio => {
+        radio.disabled = true;
+    });
+
+    try {
+
+        // Request availability for the selected date
+       const availabilityUrl = new URL(
+    '../../public/index.php',
+    window.location.href
+);
+
+availabilityUrl.searchParams.set('action', 'availability');
+availabilityUrl.searchParams.set('date', selectedDate);
+
+        const response = await fetch(availabilityUrl, {
+    method: 'GET',
+    headers: {
+        'Accept': 'application/json'
+    }
+});
+
+const responseText = await response.text();
+
+console.log('Availability URL:', availabilityUrl.toString());
+console.log('HTTP Status:', response.status);
+console.log('Server Response:', responseText);
+
+if (!response.ok) {
+    throw new Error(
+        `HTTP ${response.status}: ${responseText}`
+    );
+}
+
+let data;
+
+try {
+    data = JSON.parse(responseText);
+} catch (error) {
+    throw new Error(
+        'Server did not return valid JSON: ' + responseText
+    );
+}
+
+        unavailableSlotsByDate = {
+            [selectedDate]: data.unavailableSlots || []
+        };
+
+        busyStylistsBySlot = data.busyStylistsBySlot || {};
+
+        // Enable only available time slots
+        const blockedSlots = unavailableSlotsByDate[selectedDate];
+
+        let firstAvailableRadio = null;
+
+        slotRadios.forEach(radio => {
+
+            const isBlocked = blockedSlots.includes(radio.value);
+
+            radio.disabled = isBlocked;
+
+            if (!isBlocked && !firstAvailableRadio) {
+                firstAvailableRadio = radio;
             }
+        });
 
-            // Reveal Time Slots & Preferred Stylist once a date is chosen
-            slotAndStylistWrapper.classList.remove('d-none');
-            dateHelperText.classList.add('d-none');
-
-            // Grey out unavailable slots for the chosen date (defaulting to ['15:30:00'] if date isn't in sample map)
-            const blockedSlots = unavailableSlotsByDate[selectedDate] ?? ['15:30:00'];
-            let firstAvailableRadio = null;
-
-            slotRadios.forEach(radio => {
-                const isBlocked = blockedSlots.includes(radio.value);
-                radio.disabled = isBlocked;
-
-                if (isBlocked && radio.checked) {
-                    radio.checked = false;
-                }
-                if (!isBlocked && !firstAvailableRadio) {
-                    firstAvailableRadio = radio;
-                }
-            });
-
-            // Auto-select the first available slot if none is currently selected
-            if (!document.querySelector('.slot-radio:checked') && firstAvailableRadio) {
-                firstAvailableRadio.checked = true;
-            }
-
-            updateAvailableStylists();
+        // Select the first available time slot
+        if (firstAvailableRadio) {
+            firstAvailableRadio.checked = true;
         }
 
-        function updateAvailableStylists() {
-            const selectedSlot = document.querySelector('.slot-radio:checked')?.value || '';
-            const busyIds = busyStylistsBySlot[selectedSlot] || [];
+        updateAvailableStylists();
 
-            stylistRadios.forEach(radio => {
-                const id = parseInt(radio.dataset.stylistId);
-                if (!id) return;
-
-                const isBusy = busyIds.includes(id);
-                radio.disabled = isBusy;
-
-                if (isBusy && radio.checked) {
-                    autoStylistRadio.checked = true;
-                }
-            });
+        if (!firstAvailableRadio) {
+            dateHelperText.textContent =
+                'No appointment slots are available for this date.';
+            dateHelperText.classList.remove('d-none');
         }
+
+    } catch (error) {
+
+    console.error('AVAILABILITY ERROR:', error);
+
+    slotRadios.forEach(radio => {
+        radio.disabled = true;
+    });
+
+    stylistRadios.forEach(radio => {
+        radio.disabled = true;
+    });
+
+    dateHelperText.textContent = error.message;
+
+    dateHelperText.classList.remove('d-none');
+}
+}
+
+
+function updateAvailableStylists() {
+
+    const selectedDate = dateInput.value;
+
+    const selectedSlot =
+        document.querySelector('.slot-radio:checked')?.value || '';
+
+    const busyIds = (
+        selectedDate && selectedSlot
+    )
+        ? (busyStylistsBySlot[selectedDate]?.[selectedSlot] || [])
+        : [];
+
+    const actualStylistRadios = Array.from(stylistRadios).filter(
+        radio => radio.dataset.stylistId
+    );
+
+    // Check each actual stylist
+    actualStylistRadios.forEach(radio => {
+
+        const stylistId = parseInt(radio.dataset.stylistId);
+
+        const isBusy = busyIds.includes(stylistId);
+
+        radio.disabled = isBusy;
+
+        // If the selected stylist becomes unavailable, switch to auto
+        if (isBusy && radio.checked) {
+            autoStylistRadio.checked = true;
+        }
+    });
+
+    // Auto-assignment is unavailable if every stylist is busy
+    const allStylistsBusy =
+        actualStylistRadios.length > 0 &&
+        actualStylistRadios.every(radio => radio.disabled);
+
+    autoStylistRadio.disabled = allStylistsBusy;
+
+    if (allStylistsBusy) {
+        autoStylistRadio.checked = false;
+    } else if (!document.querySelector('.stylist-radio:checked')) {
+        autoStylistRadio.checked = true;
+    }
+}
 
         dateInput.addEventListener('change', handleDateChange);
         slotRadios.forEach(r => r.addEventListener('change', updateAvailableStylists));
+
 
         // 3. Prevent submitting with zero services selected (PASTE HERE)
         document.querySelector('form').addEventListener('submit', function (e) {

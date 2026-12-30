@@ -3,6 +3,20 @@
 // Runs the booking logic first
 require __DIR__ . '/../controllers/BookingController.php';
 
+<<<<<<< HEAD
+if ($action === 'book' || $action === 'availability') {
+
+    require_once __DIR__ . '/../controllers/BookingController.php';
+
+} else {
+
+    http_response_code(404);
+    echo "Invalid action.";
+
+}
+
+?>
+=======
 // Load the form, but hold the output so the links can be corrected
 ob_start();
 require __DIR__ . '/../views/booking/index.php';
@@ -13,3 +27,4 @@ echo str_replace(
     ['',              'href="../views/admin/'],
     $page
 );
+>>>>>>> origin/main

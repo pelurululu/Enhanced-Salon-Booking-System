@@ -100,6 +100,11 @@ $booking['email_status'] = 'PENDING';
 $bootstrapCss = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
 $bootstrapIcons = 'https://' . 'cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';
 $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+
+$isViewDir = (strpos($_SERVER['SCRIPT_NAME'], '/views/') !== false);
+$assetBase = $isViewDir ? '../../public' : '../public';
+$bookingHomeUrl = $isViewDir ? 'index.php' : 'index.php?action=book';
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -111,7 +116,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
     <link rel="stylesheet" href="<?= $googleFonts ?>">
     <link rel="stylesheet" href="<?= $bootstrapCss ?>">
     <link rel="stylesheet" href="<?= $bootstrapIcons ?>">
-    <link rel="stylesheet" href="../../public/css/salon-theme.css">
+    <link rel="stylesheet" href="<?= $assetBase ?>/css/salon-theme.css">
 </head>
 
 <body>
@@ -119,7 +124,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
     <!-- Minimalist Navbar -->
     <nav class="navbar navbar-boutique py-3">
         <div class="container justify-content-center">
-            <a class="navbar-brand font-editorial fs-3 fw-semibold text-dark m-0" href="index.php">
+            <a class="navbar-brand font-editorial fs-3 fw-semibold text-dark m-0" href="<?= $bookingHomeUrl ?>">
                 Luxe Studio Salon
             </a>
         </div>
@@ -142,7 +147,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                             Appointment <em>Confirmed!</em>
                         </h1>
                         <p class="text-muted mb-4" style="line-height: 1.7;">
-                            Your slot has been reserved on Cal.com and saved to the Enhanced Salon Booking System.
+                            Your slot has been reserved on Cal.com and saved to the Luxe Studio Salon Booking System.
                         </p>
 
                         <?php if (($booking['email_status'] ?? 'SENT') === 'SENT'): ?>
@@ -223,7 +228,7 @@ $googleFonts = 'https://' . 'fonts.' . 'googleapis.com' . '/css2?family=Playfair
                             <button onclick="window.print()" class="btn btn-pill-outline">
                                 <i class="bi bi-printer me-2"></i>Print Receipt
                             </button>
-                            <a href="index.php" class="btn btn-pill-solid">
+                            <a href="<?= $bookingHomeUrl ?>" class="btn btn-pill-solid">
                                 Book Another Appointment <i class="bi bi-arrow-right ms-2"></i>
                             </a>
                         </div>
