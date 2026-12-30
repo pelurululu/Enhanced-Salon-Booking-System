@@ -160,79 +160,105 @@ class CalComAdapter
      * Fetch live available start times from Cal.com API v2 Slots endpoint.
      * Automatically respects each stylist's working hours, days off, and booked slots.
      */
-    public function getAvailableSlots(string $startDate, string $endDate): ?array
-    {
-        if ($this->apiKey === '' || strpos($this->apiKey, 'YOUR_') === 0 || $this->defaultEventTypeId <= 0) {
-            return null;
-        }
+    public function getAvailableSlots($startDate, $endDate)
+{
+    $klTimezone = new DateTimeZone('Asia/Kuala_Lumpur');
+    $utcTimezone = new DateTimeZone('UTC');
 
-        $query = http_build_query([
-            'eventTypeId' => $this->defaultEventTypeId,
-            'start' => $startDate . 'T00:00:00.000Z',
-            'end' => $endDate . 'T23:59:59.000Z',
-            'timeZone' => 'Asia/Kuala_Lumpur'
-        ]);
+    // Convert Malaysian start and end dates to UTC
+    $start = new DateTime($startDate . ' 00:00:00', $klTimezone);
+    $end = new DateTime($endDate . ' 23:59:59', $klTimezone);
 
-        $slotsEndpoint = 'https://' . 'api.' . 'cal.com' . '/v2/slots?' . $query;
-        $ch = curl_init($slotsEndpoint);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPGET => true,
-            CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . $this->apiKey,
-                'cal-api-version: 2024-09-04',
-                'Content-Type: application/json'
-            ],
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_TIMEOUT => 10
-        ]);
+    $start->setTimezone($utcTimezone);
+    $end->setTimezone($utcTimezone);
 
-        $response = curl_exec($ch);
-        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $query = http_build_query([
+        'eventTypeId' => $this->defaultEventTypeId,
+        'start' => $start->format('Y-m-d\TH:i:s\Z'),
+        'end' => $end->format('Y-m-d\TH:i:s\Z'),
+        'timeZone' => 'Asia/Kuala_Lumpur'
+    ]);
+
+    $url = 'https://api.cal.com/v2/slots?' . $query;
+
+    $ch = curl_init($url);
+
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => [
+            'Authorization: Bearer ' . $this->apiKey,
+            'cal-api-version: 2024-09-04',
+            'Content-Type: application/json'
+        ],
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_SSL_VERIFYPEER => true
+    ]);
+
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    if ($response === false || $httpCode < 200 || $httpCode >= 300) {
         curl_close($ch);
+        return null;
+    }
 
-        if ($httpCode < 200 || $httpCode >= 300) {
-            $this->logCalCom("GET_SLOTS failed | EventTypeId={$this->defaultEventTypeId} | HTTP=$httpCode");
-            return null;
+    curl_close($ch);
+
+    $decoded = json_decode($response, true);
+
+    if (!isset($decoded['data']) || !is_array($decoded['data'])) {
+        return null;
+    }
+
+    $klTimezone = new DateTimeZone('Asia/Kuala_Lumpur');
+    $slotsByDate = [];
+
+    // Initialise every requested date
+    $period = new DatePeriod(
+        new DateTimeImmutable($startDate),
+        new DateInterval('P1D'),
+        (new DateTimeImmutable($endDate))->modify('+1 day')
+    );
+
+    foreach ($period as $date) {
+        $slotsByDate[$date->format('Y-m-d')] = [];
+    }
+
+    // Extract available slots returned by Cal.com
+    foreach ($decoded['data'] as $date => $slots) {
+
+        if (!isset($slotsByDate[$date]) || !is_array($slots)) {
+            continue;
         }
 
-        $decoded = json_decode((string) $response, true);
-        $days = $decoded['data'] ?? [];
-        if (!is_array($days)) {
-            return null;
-        }
+        foreach ($slots as $slot) {
 
-        // Pre-populate all dates in range so days off (0 open slots) are also detected
-        $openByDate = [];
-        $cursor = new DateTime($startDate);
-        $last = new DateTime($endDate);
-        while ($cursor <= $last) {
-            $openByDate[$cursor->format('Y-m-d')] = [];
-            $cursor->modify('+1 day');
-        }
+            $slotStart = is_array($slot)
+                ? ($slot['start'] ?? null)
+                : $slot;
 
-        foreach ($days as $slotsList) {
-            if (!is_array($slotsList)) {
+            if (!$slotStart) {
                 continue;
             }
-            foreach ($slotsList as $slotObj) {
-                $iso = is_array($slotObj) ? ($slotObj['start'] ?? '') : (string) $slotObj;
-                if ($iso === '') {
-                    continue;
-                }
-                try {
-                    $dt = new DateTime($iso);
-                    $dt->setTimezone(new DateTimeZone('Asia/Kuala_Lumpur'));
-                    $openByDate[$dt->format('Y-m-d')][] = $dt->format('H:i:s');
-                } catch (Throwable $e) {
-                    continue;
-                }
+
+            try {
+                $slotDateTime = new DateTime($slotStart);
+                $slotDateTime->setTimezone($klTimezone);
+
+                $slotsByDate[$date][] = $slotDateTime->format('H:i:s');
+
+            } catch (Exception $e) {
+                continue;
             }
         }
 
-        $this->logCalCom("GET_SLOTS OK | EventTypeId={$this->defaultEventTypeId} | DaysChecked=" . count($openByDate));
-        return $openByDate;
+        $slotsByDate[$date] = array_values(
+            array_unique($slotsByDate[$date])
+        );
     }
+
+    return $slotsByDate;
+}
 
 
     private function logCalCom(string $message): void

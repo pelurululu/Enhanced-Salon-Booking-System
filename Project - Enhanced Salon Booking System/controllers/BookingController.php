@@ -24,9 +24,166 @@ $bookingRepository = new BookingRepository($conn);
 $services = $serviceModel->getAll();
 $stylists = $stylistModel->getAll();
 
+// Load Cal.com API keys
+$secretsFile = __DIR__ . '/../config/secrets.php';
+$secrets = file_exists($secretsFile) ? require $secretsFile : [];
+$calComKeys = $secrets['calcom_keys'] ?? [];
+
 // Initialise messages
 $errorMessage = null;
 $successMessage = null;
+
+// ==========================================
+// AJAX: GET AVAILABILITY FOR SELECTED DATE
+// ==========================================
+
+if (($_GET['action'] ?? '') === 'availability') {
+
+    header('Content-Type: application/json');
+
+    $requestedDate = $_GET['date'] ?? '';
+
+    $dateObject = DateTime::createFromFormat('!Y-m-d', $requestedDate);
+
+    if (
+        !$dateObject ||
+        $dateObject->format('Y-m-d') !== $requestedDate ||
+        $requestedDate < date('Y-m-d')
+    ) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Invalid appointment date.']);
+        exit;
+    }
+
+    $availableSlots = [
+        '10:00:00',
+        '11:30:00',
+        '14:00:00',
+        '15:30:00',
+        '17:00:00'
+    ];
+
+    $busyStylistsBySlot = [];
+
+    foreach ($stylists as $stylist) {
+
+        $stylistId = (int) $stylist['stylist_id'];
+        $eventTypeId = (int) ($stylist['event_type_id'] ?? 0);
+        $apiKey = $calComKeys[$stylistId] ?? '';
+
+        $checkedCalCom = false;
+
+        // Check this stylist's Cal.com availability
+        if (
+            $apiKey !== '' &&
+            strpos($apiKey, 'YOUR_') !== 0 &&
+            $eventTypeId > 0
+        ) {
+
+            $adapter = new CalComAdapter($apiKey, $eventTypeId);
+
+            $calComAvailability = $adapter->getAvailableSlots(
+                $requestedDate,
+                $requestedDate
+            );
+
+            if ($calComAvailability !== null) {
+
+                $checkedCalCom = true;
+
+                $openTimes = $calComAvailability[$requestedDate] ?? [];
+
+                foreach ($availableSlots as $slot) {
+
+                    if (!in_array($slot, $openTimes, true)) {
+                        $busyStylistsBySlot[$requestedDate][$slot][] = $stylistId;
+                    }
+
+                }
+            }
+        }
+
+        // Use local database if Cal.com is not configured or unavailable
+        if (!$checkedCalCom) {
+
+            $sql = "SELECT start_time, end_time
+                    FROM bookings
+                    WHERE stylist_id = ?
+                    AND appointment_date = ?";
+
+            $stmt = mysqli_prepare($conn, $sql);
+
+            if (!$stmt) {
+                http_response_code(500);
+                echo json_encode(['error' => 'Unable to check availability.']);
+                exit;
+            }
+
+            mysqli_stmt_bind_param(
+                $stmt,
+                "is",
+                $stylistId,
+                $requestedDate
+            );
+
+            mysqli_stmt_execute($stmt);
+            $result = mysqli_stmt_get_result($stmt);
+
+            $existingBookings = [];
+
+            while ($row = mysqli_fetch_assoc($result)) {
+                $existingBookings[] = $row;
+            }
+
+            mysqli_stmt_close($stmt);
+
+            foreach ($availableSlots as $slot) {
+
+                $slotStart = new DateTime($requestedDate . ' ' . $slot);
+                $slotEnd = (clone $slotStart)->modify('+1 hour');
+
+                foreach ($existingBookings as $booking) {
+
+                    $bookingStart = new DateTime(
+                        $requestedDate . ' ' . $booking['start_time']
+                    );
+
+                    $bookingEnd = new DateTime(
+                        $requestedDate . ' ' . $booking['end_time']
+                    );
+
+                    // Check for overlapping appointments
+                    if (
+                        $slotStart < $bookingEnd &&
+                        $slotEnd > $bookingStart
+                    ) {
+                        $busyStylistsBySlot[$requestedDate][$slot][] = $stylistId;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // Determine which time slots are unavailable for EVERY stylist
+    $unavailableSlots = [];
+
+    foreach ($availableSlots as $slot) {
+
+        $busyIds = $busyStylistsBySlot[$requestedDate][$slot] ?? [];
+
+        if (count(array_unique($busyIds)) >= count($stylists)) {
+            $unavailableSlots[] = $slot;
+        }
+    }
+
+    echo json_encode([
+        'unavailableSlots' => $unavailableSlots,
+        'busyStylistsBySlot' => $busyStylistsBySlot
+    ]);
+
+    exit;
+}
 
 // ==========================================
 // 1B. LOAD LIVE AVAILABILITY (CAL.COM API V2 + MYSQL FALLBACK)
@@ -115,13 +272,49 @@ function isStylistAvailable(
     $startTime,
     $endTime
 ) {
-    global $calComSynced, $busyStylistsBySlot;
+    global $calComKeys, $stylists;
 
-    if ($calComSynced) {
-        $busyIds = $busyStylistsBySlot[$appointmentDate][$startTime] ?? [];
-        return !in_array((int) $stylistId, $busyIds, true);
+    // Find the selected stylist's Cal.com event type
+    $stylistInfo = null;
+
+    foreach ($stylists as $stylist) {
+
+        if ((int) $stylist['stylist_id'] === (int) $stylistId) {
+            $stylistInfo = $stylist;
+            break;
+        }
     }
 
+    if (!$stylistInfo) {
+        return false;
+    }
+
+    $eventTypeId = (int) ($stylistInfo['event_type_id'] ?? 0);
+    $apiKey = $calComKeys[$stylistId] ?? '';
+
+    // Check live Cal.com availability
+    if (
+        $apiKey !== '' &&
+        strpos($apiKey, 'YOUR_') !== 0 &&
+        $eventTypeId > 0
+    ) {
+
+        $adapter = new CalComAdapter($apiKey, $eventTypeId);
+
+        $availability = $adapter->getAvailableSlots(
+            $appointmentDate,
+            $appointmentDate
+        );
+
+        if ($availability !== null) {
+
+            $openTimes = $availability[$appointmentDate] ?? [];
+
+            return in_array($startTime, $openTimes, true);
+        }
+    }
+
+    // Fall back to MySQL overlap checking
     $sql = "SELECT COUNT(*) AS total
             FROM bookings
             WHERE stylist_id = ?
@@ -130,11 +323,19 @@ function isStylistAvailable(
             AND end_time > ?";
 
     $stmt = mysqli_prepare($conn, $sql);
+
     if (!$stmt) {
         throw new Exception("Unable to check stylist availability.");
     }
 
-    mysqli_stmt_bind_param($stmt, "isss", $stylistId, $appointmentDate, $endTime, $startTime);
+    mysqli_stmt_bind_param(
+        $stmt,
+        "isss",
+        $stylistId,
+        $appointmentDate,
+        $endTime,
+        $startTime
+    );
 
     if (!mysqli_stmt_execute($stmt)) {
         mysqli_stmt_close($stmt);
@@ -143,6 +344,7 @@ function isStylistAvailable(
 
     $result = mysqli_stmt_get_result($stmt);
     $row = mysqli_fetch_assoc($result);
+
     mysqli_stmt_close($stmt);
 
     return (int) $row['total'] === 0;
